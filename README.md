@@ -1,7 +1,7 @@
 # NAS Sentinel — Zero-Footprint Real-Time Security & File Integrity Monitoring for Synology DSM
 
 <p align="center">
-  <b>English</b> | <a href="README.zh-TW.md">繁體中文</a> | <a href="docs/USER_GUIDE.md">📖 User Guide</a> | <a href="docs/ARCHITECTURE.md">🏗️ Architecture</a> | <a href="CHANGELOG.md">Changelog</a>
+  <b>English</b> | <a href="README.zh-TW.md">繁體中文</a> | <a href="docs/USER_GUIDE.md">📖 User Guide</a> | <a href="docs/ARCHITECTURE.md">🏗️ Architecture</a> | <a href="CHANGELOG.md">Changelog</a> | <a href="SECURITY.md">🔒 Security</a>
 </p>
 
 <p align="center">
@@ -202,11 +202,11 @@ NAS-Sentinel/
 
 ## 🔒 Privacy & Security First
 
-NAS Sentinel is built with strict privacy-preserving principles:
+NAS Sentinel is built with strict privacy-preserving principles. See [`SECURITY.md`](SECURITY.md) for the full security model, known limitations, outbound connections, and how to **report a vulnerability privately**.
 - **Localhost-first**: Default bind is `127.0.0.1`. Docker Compose publishes `127.0.0.1:8088` only. **Network exposure without authentication is unsupported.**
 - **API authentication**: Every `/api/*` route requires `Authorization: Bearer <API_TOKEN>` (header-based, CSRF-resistant), except `/api/auth/status` and loopback-only `/api/auth/local-token` (TCP peer `127.0.0.1` / `::1` only; never trusts proxy headers). Every request also passes a DNS-rebinding / cross-origin guard (`Host` allowlist, same-origin `Origin`, `Sec-Fetch-Site`), and all responses carry CSP, `X-Frame-Options: DENY` and related security headers. Cloudflare tokens are never returned in API responses (masked/presence only).
 - **SSH hardening**: Key paths must stay under `~/.ssh`; auto-generated keys require a passphrase; host-key fingerprints are pinned after first successful setup.
-- **Zero Cloud Telemetry**: None of your telemetry or scan results leave your local machine.
+- **Zero Cloud Telemetry**: Scan results and telemetry never leave your local machine. The only other outbound connections are optional or one-time (Cloudflare API if enabled, python.org for the Windows portable runtime, Google Fonts from the browser); see `SECURITY.md`.
 - **Git-Safe Credentials**: Live configs, API token file, known_hosts, and machine baselines are gitignored; only `*.example.json` templates are tracked.
 - **Read-Only Telemetry**: Remote execution on the NAS is 100% read-only and never makes unauthorized modifications to your DSM system.
 

@@ -1,7 +1,7 @@
 # NAS Sentinel — Synology DSM 零足跡即時安全與檔案完整性監控系統
 
 <p align="center">
-  <a href="README.md">English</a> | <b>繁體中文</b> | <a href="docs/USER_GUIDE.zh-TW.md">📖 操作手冊</a> | <a href="docs/ARCHITECTURE.zh-TW.md">🏗️ 架構規格書</a> | <a href="CHANGELOG.md">Changelog</a>
+  <a href="README.md">English</a> | <b>繁體中文</b> | <a href="docs/USER_GUIDE.zh-TW.md">📖 操作手冊</a> | <a href="docs/ARCHITECTURE.zh-TW.md">🏗️ 架構規格書</a> | <a href="CHANGELOG.md">Changelog</a> | <a href="SECURITY.md">🔒 安全政策</a>
 </p>
 
 <p align="center">
@@ -197,11 +197,13 @@ NAS-Sentinel/
 
 ## 🔒 隱私與安全優先
 
+完整的安全模型、已知限制、對外連線清單，以及**私下通報漏洞**的方式，請見 [`SECURITY.md`](SECURITY.md)。
+
 NAS Sentinel 以嚴格的隱私保護原則打造：
 - **本機優先**：預設綁定 `127.0.0.1`。Docker Compose 僅發布 `127.0.0.1:8088`。**未認證的網路暴露不受支援。**
 - **API 驗證**：除 `/api/auth/status` 與僅限迴路的 `/api/auth/local-token`（僅信任 TCP peer `127.0.0.1` / `::1`；從不信任代理標頭）外，所有 `/api/*` 路由皆需 `Authorization: Bearer <API_TOKEN>`（標頭驗證、抗 CSRF）。Cloudflare Token 不會以明文回傳於 API（僅遮罩／是否已設定）。所有請求另經 DNS Rebinding／跨來源防護（`Host` 白名單、同源 `Origin`、`Sec-Fetch-Site`），回應皆附 CSP、`X-Frame-Options: DENY` 等安全標頭。
 - **SSH 強化**：金鑰路徑必須位於 `~/.ssh`；自動產生的金鑰需設定保護密碼；首次成功設定後會釘選 Host Key 指紋。
-- **零雲端遙測**：您的遙測與掃描結果不會離開本機。
+- **零雲端遙測**：您的遙測與掃描結果不會離開本機。其他對外連線皆為選用或一次性（啟用時的 Cloudflare API、Windows 可攜式 Python 的 python.org 下載、瀏覽器載入的 Google Fonts），詳見 `SECURITY.md`。
 - **Git 安全憑證**：實際設定、API Token 檔、known_hosts 與機器基線皆已加入 gitignore；倉庫僅追蹤 `*.example.json` 範本。
 - **唯讀遙測**：對 NAS 的遠端執行 100% 唯讀，不會對 DSM 系統做未授權變更。
 
