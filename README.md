@@ -114,10 +114,14 @@ install-autostart-service.bat
 - To uninstall auto-start: double-click `uninstall-autostart-service.bat`.
 
 ### 3. Stop Service
-To cleanly terminate the background server and release port 8088:
+To cleanly terminate the background server (and its SSH child processes) and release port 8088:
 ```bat
 stop-nas-sentinel.bat
 ```
+
+### 4. Troubleshooting the Windows launcher
+- `start-nas-sentinel.bat` only prints `[OK]` once the server is actually listening; otherwise it shows why.
+- Auto-start problems (nothing happens at logon): check `nas-sentinel\data\launcher.log`, then run `start-nas-sentinel.bat` once so the launcher remembers which Python to use. Details: [`scripts/PORTABLE-WINDOWS.md`](scripts/PORTABLE-WINDOWS.md).
 
 ---
 
