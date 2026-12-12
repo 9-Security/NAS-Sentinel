@@ -24,6 +24,7 @@ import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import cloudflare_intel
 import http_guard
+import process_guard
 
 # Under pythonw there is no console, so every console child (ssh.exe, ssh-keygen.exe)
 # would get a fresh visible window. Suppress it on Windows.
@@ -1397,6 +1398,8 @@ def inotify_listener_loop():
                 stderr=subprocess.DEVNULL,
                 creationflags=NO_WINDOW,
             )
+            # Long-lived SSH stream: terminate it on graceful shutdown (issue #14).
+            process_guard.register_child(proc)
             proc.stdin.write(script_bytes)
             proc.stdin.close()
 
@@ -1442,6 +1445,7 @@ def inotify_listener_loop():
                 if STATE.latest_snapshot and "inotify" in STATE.latest_snapshot:
                     STATE.latest_snapshot["inotify"]["status"] = dict(STATE.inotify_status)
             if proc:
+                process_guard.unregister_child(proc)
                 try:
                     proc.terminate()
                 except Exception:
@@ -2024,6 +2028,11 @@ class MonitorHTTPHandler(SimpleHTTPRequestHandler):
 
 
 def main():
+    # Issue #14: children (ssh.exe streaming inotify) must not outlive the server,
+    # even on taskkill /f, Task Manager or a crash. Must run before any child starts.
+    job_ok = process_guard.enable_kill_children_on_exit()
+    process_guard.install_shutdown_signal_handlers()
+
     cfg = load_app_config()
     api_token = ensure_api_token(cfg)
     # Keep STATE in sync if ensure_api_token mutated config before STATE init races
@@ -2055,6 +2064,9 @@ def main():
     )
     print("  Hosts    : IP literals + localhost" + (f" + {', '.join(extra_hosts)}" if extra_hosts else "")
           + " (DNS-rebinding guard; extend via MONITOR_ALLOWED_HOSTS)")
+    if process_guard.IS_WINDOWS:
+        print("  Children : " + ("bound to server lifetime (Windows Job Object)" if job_ok
+                                 else "WARNING: Job Object unavailable; children cleaned only on graceful stop"))
     print("============================================================")
     inotify_thread = threading.Thread(target=inotify_listener_loop, daemon=True)
     inotify_thread.start()
@@ -2067,6 +2079,8 @@ def main():
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n正在關閉監控伺服器...")
+    finally:
+        process_guard.terminate_children()
         server.server_close()
 
 

@@ -114,10 +114,14 @@ install-autostart-service.bat
 - 若要移除開機自啟動排程，雙擊執行：`uninstall-autostart-service.bat`。
 
 ### 3. 一鍵停止背景服務
-若需停止背景運作的 NAS Sentinel 伺服器，雙擊執行：
+若需停止背景運作的 NAS Sentinel 伺服器（含其 SSH 子程序），雙擊執行：
 ```bat
 stop-nas-sentinel.bat
 ```
+
+### 4. Windows 啟動器疑難排解
+- `start-nas-sentinel.bat` 會等伺服器真正開始監聽才顯示 `[OK]`；失敗時會顯示原因。
+- 開機自動啟動沒反應：查看 `nas-sentinel\data\launcher.log`，並手動執行一次 `start-nas-sentinel.bat`，讓啟動器記住要使用的 Python。詳見 [`scripts/PORTABLE-WINDOWS.md`](scripts/PORTABLE-WINDOWS.md)。
 
 ---
 

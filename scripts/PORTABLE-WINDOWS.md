@@ -11,12 +11,36 @@ That is the only required click after extracting the zip / cloning the repo.
 1. The bat looks for Python in this order:
    1. `runtime\python\pythonw.exe` (portable embed, preferred)
    2. `python` / `pythonw` on PATH (**Windows Store `WindowsApps` stubs are ignored**)
-   3. Common `AppData\Local\Programs\Python\Python3*` installs (smoke-tested)
+   3. Per-user installs `%LOCALAPPDATA%\Programs\Python\Python3XX[-32]`, newest first (3.8 – 3.20)
+   4. All-users installs under `%ProgramFiles%`, `%ProgramFiles(x86)%` and `%SystemDrive%` (`Python3XX[-32]`)
+
+   Console interpreters found on PATH or in install folders are smoke-tested before use.
 2. If none are usable, it runs `scripts\ensure-portable-python.ps1`, which downloads the **official** FTP artifact `python-<ver>-embed-<arch>.zip` from `www.python.org` into `runtime\python\` (no installer, **PATH unchanged**).
 3. Download integrity: **SHA-256 pinned in-repo** in `ensure-portable-python.ps1` (fail closed on mismatch; staging deleted). Artifact name is `-embed-` (not the `-embeddable-` JSON alias — different file/hash).
 4. Extract is path-contained (zip-slip refused); `-Version` must match `x.y.z` and a pinned hash key.
-5. `start-nas-sentinel-background.vbs` starts `nas-sentinel\server.py` hidden on loopback (`http://127.0.0.1:8088`). No bare `pythonw.exe` PATH fallback.
-6. The browser opens; localhost auto-unlock still applies (P0). Bearer auth is unchanged.
+5. The bat records the interpreter it chose in `nas-sentinel\data\launcher_python.txt`, then `start-nas-sentinel-background.vbs` starts `nas-sentinel\server.py` hidden on loopback (`http://127.0.0.1:8088`).
+6. The bat waits (up to ~20 s) until the port is actually listening. Only then does it print `[OK]` and open the browser; otherwise it prints the last lines of `nas-sentinel\data\launcher.log` and how to see the error. Localhost auto-unlock still applies (P0). Bearer auth is unchanged.
+
+### Auto-start (Task Scheduler) and the VBS launcher
+
+`install-autostart-service.bat` registers a logon task that runs `start-nas-sentinel-background.vbs`. Task Scheduler starts it in **its own environment**, without the variables or PATH of the window you double-clicked in, so the VBS resolves Python itself:
+
+1. `%NAS_SENTINEL_PYTHONW%` (set by the bat for direct launches)
+2. `nas-sentinel\data\launcher_python.txt` (what the bat last resolved)
+3. `runtime\python\`
+4. PATH (`pythonw.exe`, then `python.exe`; `WindowsApps` stubs ignored)
+5. Per-user installs, then all-users installs (as above)
+6. `%SystemRoot%\pyw.exe` (Python launcher)
+
+Every launch, and every failure with the list of places searched, is appended to `nas-sentinel\data\launcher.log` (capped at 256 KB). Run `start-nas-sentinel.bat` once after installing or moving Python so the hint file is current.
+
+### Stopping
+
+`stop-nas-sentinel.bat` ends the server **and its child processes** (`taskkill /t`), including the `ssh.exe` that streams inotify events, so no `python3 -u -` process is left on the NAS. The server additionally binds its children to a Windows Job Object, so they also exit if the server is ended from Task Manager or crashes.
+
+### Automation
+
+Set `NAS_SENTINEL_UNATTENDED=1` to make `start-nas-sentinel.bat` / `stop-nas-sentinel.bat` skip the browser and `pause` (used by CI). `MONITOR_PORT` is honoured by both scripts.
 
 ### Pinned 3.12.10 embed zips (SHA-256)
 
