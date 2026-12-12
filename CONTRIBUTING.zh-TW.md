@@ -16,6 +16,7 @@
 - [開發環境](#開發環境)
 - [專案規範](#專案規範)
 - [Pull Request 流程](#pull-request-流程)
+- [版本發行](#版本發行)
 - [授權](#授權)
 
 ## 貢獻方式
@@ -30,7 +31,7 @@
 
 好的回報能讓我們不必來回詢問就能重現問題。錯誤回報表單會請您提供：
 
-- NAS Sentinel 版本（`git rev-parse --short HEAD` 的 commit，或下載 ZIP 的日期）
+- NAS Sentinel 版本：儀表板 Logo 旁顯示的版本（例如 `v0.1.0`）；若使用 `main`，請一併附上 `git rev-parse --short HEAD`
 - 執行方式：Windows `.bat`／開機自動啟動、可攜式 Python、`start-nas-sentinel.sh`（Linux／macOS）或 Docker
 - 作業系統、Python 版本（`python --version`）、Synology 型號與 DSM 版本
 - 重現步驟、預期結果、實際結果
@@ -110,6 +111,13 @@ scripts/ci/docker-smoke.sh                   # 選用：需要 Docker；建置 c
 5. 使用者可見的變更，請在 [`CHANGELOG.md`](CHANGELOG.md) 的 `## [Unreleased]` 下新增條目（[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 格式：Added／Changed／Fixed／Security）。CHANGELOG 以英文撰寫。
 6. 開啟 Pull Request、填寫範本，並以 `Fixes #123` 連結 issue。
 7. 等待所有平台的 CI 通過與維護者審查。回應審查意見時請推送新的 commit，不要 force-push，以保留審查紀錄。
+
+## 版本發行
+
+維護者依 [語意化版本](https://semver.org/lang/zh-TW/) 從 `main` 發行。發行 `X.Y.Z` 的步驟：
+
+1. 在同一個 Pull Request 中，將 `nas-sentinel/server.py` 的 `__version__` 設為 `X.Y.Z`，並把 `CHANGELOG.md` 的 `## [Unreleased]` 改為 `## [X.Y.Z] - YYYY-MM-DD`（其上保留一個空的 `## [Unreleased]`，並更新檔尾的比較連結）。`tests/test_version.py` 會檢查兩者一致。
+2. 合併且 `main` 的 CI 通過後，在該合併 commit 建立 `vX.Y.Z` tag，並發布 GitHub Release，內容即該段 CHANGELOG。
 
 ## 授權
 

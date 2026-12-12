@@ -19,7 +19,7 @@ body:
       options:
         - label: I searched existing issues and this is not a duplicate. / 已搜尋既有 issue，非重複回報。
           required: true
-        - label: I am on the latest `main` (or the latest download). / 已更新至最新的 `main`（或最新下載版）。
+        - label: I am on the latest release or the latest `main`. / 已更新至最新版本或最新的 `main`。
           required: true
         - label: I removed tokens, keys and other secrets from everything below. / 已移除下方內容中的 Token、金鑰等機敏資訊。
           required: true
@@ -50,7 +50,7 @@ body:
     id: version
     attributes:
       label: NAS Sentinel version / 版本
-      description: Output of `git rev-parse --short HEAD`, or the date you downloaded the ZIP. / `git rev-parse --short HEAD` 的結果，或下載 ZIP 的日期。
+      description: Release version shown next to the logo in the dashboard (for example v0.1.0); if you run from `main`, also the output of `git rev-parse --short HEAD`. / 儀表板 Logo 旁顯示的版本（例如 v0.1.0）；若使用 `main`，請一併附上 `git rev-parse --short HEAD` 的結果。
     validations:
       required: true
   - type: dropdown

@@ -3,12 +3,17 @@
 All notable changes to [NAS-Sentinel](https://github.com/9-Security/NAS-Sentinel) are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project follows semantic versioning once tagged releases begin.
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-12
+
+First tagged release. Everything below landed on `main` before versioning began.
+
 ### Added
 
+- **Release version ([#21](https://github.com/9-Security/NAS-Sentinel/issues/21)):** `__version__` in `nas-sentinel/server.py` is the single source of truth. It is printed in the startup banner, returned as `version` by `GET /api/status`, and shown next to the logo in the dashboard. `tests/test_version.py` fails CI if it is not valid SemVer or does not match the newest release heading in this file.
 - **Contributor guide and GitHub templates ([#19](https://github.com/9-Security/NAS-Sentinel/issues/19)):** `CONTRIBUTING.md` / `CONTRIBUTING.zh-TW.md` cover how to report bugs (what to include, which logs, what secrets to strip), development setup, the local test / lint commands and CI matrix, project rules (Python 3.8 for NAS-side scripts, stdlib only, read-only NAS side, security defaults, CSP, three-language i18n, CRLF launchers, no private data, bilingual docs) and the one-issue-per-PR workflow. New bilingual issue forms (`.github/ISSUE_TEMPLATE/bug_report.yml`, `feature_request.yml`) collect version, launch method, OS, Python, DSM and logs; `config.yml` disables blank issues and routes vulnerabilities to private reporting. `.github/pull_request_template.md` mirrors the checks CI and reviewers apply. Both READMEs link the guide.
 - **`SECURITY.md`:** private reporting via GitHub Private Vulnerability Reporting (enabled) or `shar@nine-security.com`, best-effort response targets and 90-day coordinated disclosure, in/out-of-scope table, security model (trust zones, API auth, request guard, CSP, secrets at rest, SSH host-key pinning, NAS-side behaviour), an accurate list of outbound connections, known limitations (agentless trust in the NAS userland, non-root visibility gaps, rootkit checks as indicators), and a user hardening checklist. Linked from both READMEs, whose privacy section now lists the optional outbound connections instead of implying there are none.
 - **Continuous integration** (`.github/workflows/ci.yml`): ruff (correctness rules, `py38` target via `ruff.toml`), ShellCheck, PowerShell syntax check; test matrix on Python 3.8 (DSM 7.x bundled Python) / 3.10 / 3.12 / 3.13 on Linux plus Windows and macOS; Docker Compose smoke test (`scripts/ci/docker-smoke.sh`) probing reachability, Bearer auth and the DNS-rebinding guard from the host. Least-privilege `contents: read` token, no persisted checkout credentials. Third-party actions are pinned to full commit SHAs (with the version tag as a comment) and `scripts/ci/check-action-pins.sh` fails the Lint job on any unpinned `uses:`; Dependabot bumps the SHAs.
@@ -69,4 +74,5 @@ Security hardening from the internal code review, shipped across [#1](https://gi
 
 Deferred review items (still open): **L2** (collector/inotify JSON schema validation), **L4** (webshell heuristic coverage).
 
-[Unreleased]: https://github.com/9-Security/NAS-Sentinel/compare/main...HEAD
+[Unreleased]: https://github.com/9-Security/NAS-Sentinel/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/9-Security/NAS-Sentinel/releases/tag/v0.1.0

@@ -203,6 +203,18 @@
       color: var(--accent-secondary);
     }
 
+    .brand-version {
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+    }
+
+    /* Narrow headers: keep the threat badge visible, drop the version label first. */
+    @media (max-width: 1149px) {
+      .brand-version { display: none; }
+    }
+
     .brand-divider {
       color: var(--text-muted);
       font-weight: 300;
@@ -1302,6 +1314,7 @@
         <div class="brand-title">
           <span class="nine-brand">NAS<span class="accent">Sentinel</span><span class="blink">_</span></span>
           <span id="threatBadge" class="badge badge-ok" data-i18n="brand.threat_init">連線初檢中...</span>
+          <span id="appVersion" class="brand-version" hidden></span>
         </div>
         <div class="brand-sub" id="nasIdentity" data-i18n="brand.sub_default">主機: NAS123 • 載入中...</div>
       </div>

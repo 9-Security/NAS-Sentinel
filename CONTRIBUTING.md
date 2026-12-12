@@ -16,6 +16,7 @@ Thanks for helping improve NAS Sentinel. Bug reports, documentation fixes, trans
 - [Development setup](#development-setup)
 - [Project rules](#project-rules)
 - [Pull request workflow](#pull-request-workflow)
+- [Releases](#releases)
 - [License](#license)
 
 ## Ways to contribute
@@ -30,7 +31,7 @@ Thanks for helping improve NAS Sentinel. Bug reports, documentation fixes, trans
 
 A good report lets us reproduce the problem without a round-trip. The bug report form asks for:
 
-- NAS Sentinel version (commit hash from `git rev-parse --short HEAD`, or the date you downloaded the ZIP)
+- NAS Sentinel version: shown next to the logo in the dashboard (for example `v0.1.0`); if you run from `main`, add `git rev-parse --short HEAD`
 - How you run it: Windows `.bat` / auto-start, portable Python, `start-nas-sentinel.sh` (Linux / macOS) or Docker
 - Your OS, Python version (`python --version`), Synology model and DSM version
 - Steps to reproduce, expected result, actual result
@@ -110,6 +111,13 @@ These are the things reviewers check most often.
 5. Add an entry under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md) for user-visible changes ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format: Added / Changed / Fixed / Security).
 6. Open the pull request, fill in the template, and link the issue with `Fixes #123`.
 7. Wait for CI to pass on all platforms and for a maintainer review. Please address review comments by pushing new commits rather than force-pushing, so the review history stays readable.
+
+## Releases
+
+Maintainers cut releases from `main` using [Semantic Versioning](https://semver.org/). To release `X.Y.Z`:
+
+1. In one pull request, set `__version__` in `nas-sentinel/server.py` to `X.Y.Z` and rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` (keep an empty `## [Unreleased]` above it and update the compare links at the bottom). `tests/test_version.py` checks that the two match.
+2. After it merges and CI is green on `main`, tag the merge commit `vX.Y.Z` and publish a GitHub Release whose notes are that CHANGELOG section.
 
 ## License
 
