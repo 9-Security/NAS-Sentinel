@@ -10,9 +10,15 @@ COPY nas-sentinel /app/nas-sentinel
 
 EXPOSE 8088
 
-# Default to loopback. Override only if you intentionally publish with API_TOKEN set.
-ENV MONITOR_HOST=127.0.0.1
+# Inside the container the server must listen on all container interfaces:
+# Docker port publishing forwards to the container's eth0, so a 127.0.0.1 bind
+# here is unreachable from the host. Host-side exposure is controlled by the
+# publish rule instead (docker-compose.yml uses 127.0.0.1:8088:8088).
+ENV MONITOR_HOST=0.0.0.0
 ENV MONITOR_PORT=8088
+ENV NAS_SENTINEL_CONTAINER=1
+# Flush prints immediately so `docker logs` shows the startup banner.
+ENV PYTHONUNBUFFERED=1
 
 VOLUME ["/app/nas-sentinel/data"]
 

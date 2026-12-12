@@ -1,11 +1,9 @@
-version: '3.8'
-
 services:
   nas-sentinel:
     build: .
     container_name: nas-sentinel
     restart: unless-stopped
-    # Default: loopback only. Publishing on 0.0.0.0 without auth is unsupported.
+    # Host side: loopback only. Publishing on 0.0.0.0 / LAN is unsupported.
     ports:
       - "127.0.0.1:8088:8088"
     volumes:
@@ -14,7 +12,9 @@ services:
       # Uncomment and point at your key file after creating it:
       # - ${SSH_KEY_FILE:-./secrets/nas_sentinel_ed25519}:/root/.ssh/nas_sentinel_ed25519:ro
     environment:
-      - MONITOR_HOST=127.0.0.1
+      # Container side must bind all container interfaces, or the published port is unreachable.
+      # Host exposure is still limited by the 127.0.0.1 publish rule above.
+      - MONITOR_HOST=0.0.0.0
       - MONITOR_PORT=8088
       - MONITOR_ALLOWED_HOSTS=${MONITOR_ALLOWED_HOSTS:-}
       # Required for Docker: set a high-entropy token in .env (see .env.example)
