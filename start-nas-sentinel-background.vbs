@@ -79,7 +79,22 @@ Function FromHintFile()
         ts.Close
     End If
     On Error GoTo 0
+    p = CleanHintLine(p)
     If Usable(p) Then FromHintFile = p
+End Function
+
+' Tolerate hand-edited hint files: UTF-8 BOM (read as ANSI or as U+FEFF),
+' stray CR/LF (e.g. CR CR LF), tabs and surrounding quotes.
+Function CleanHintLine(s)
+    Dim t
+    t = s
+    If Left(t, 3) = Chr(239) & Chr(187) & Chr(191) Then t = Mid(t, 4)
+    t = Replace(t, ChrW(&HFEFF), "")
+    t = Replace(t, vbCr, "")
+    t = Replace(t, vbLf, "")
+    t = Replace(t, vbTab, " ")
+    t = Trim(Replace(t, """", ""))
+    CleanHintLine = t
 End Function
 
 Function FromPortable()

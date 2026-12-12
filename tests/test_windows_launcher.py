@@ -131,7 +131,17 @@ class VbsResolutionTests(LauncherTestBase):
     def test_hint_file_used_when_python_not_on_path(self):
         # Scheduled-task scenario: task environment lacks the PATH entry the .bat saw.
         hint = self.root / "nas-sentinel" / "data" / "launcher_python.txt"
-        hint.write_text(f"{PYTHONW}\r\n", encoding="utf-8")
+        # Bytes, not write_text: text mode on Windows would turn "\r\n" into "\r\r\n".
+        # Same bytes start-nas-sentinel.bat writes (`echo` ends lines with CRLF).
+        hint.write_bytes(f"{PYTHONW}\r\n".encode("utf-8"))
+        rc, source, path = self.resolve(self.env(with_python_on_path=False))
+        self.assertEqual((rc, source), (0, "hint"))
+        self.assertEqual(Path(path).resolve(), PYTHONW.resolve())
+
+    def test_hand_edited_hint_with_bom_quotes_and_extra_cr(self):
+        # Notepad "UTF-8 with BOM", quoted path, stray CR: still resolves via hint.
+        hint = self.root / "nas-sentinel" / "data" / "launcher_python.txt"
+        hint.write_bytes(b"\xef\xbb\xbf" + f'"{PYTHONW}"\r\r\n'.encode("utf-8"))
         rc, source, path = self.resolve(self.env(with_python_on_path=False))
         self.assertEqual((rc, source), (0, "hint"))
         self.assertEqual(Path(path).resolve(), PYTHONW.resolve())
