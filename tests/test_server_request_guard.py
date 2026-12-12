@@ -173,6 +173,12 @@ class ServerRequestGuardTests(unittest.TestCase):
         self.assertEqual(headers.get("x-content-type-options"), "nosniff")
         self.assertEqual(headers.get("referrer-policy"), "no-referrer")
 
+    def test_theme_init_script_served_as_javascript(self):
+        status, headers, raw = self.request("GET", "/theme-init.js")
+        self.assertEqual(status, 200)
+        self.assertIn("javascript", headers.get("content-type", ""))
+        self.assertIn(b"data-theme", raw)
+
     def test_cross_site_navigation_to_dashboard_allowed(self):
         status, _, _ = self.request("GET", "/", headers={"Sec-Fetch-Site": "cross-site"})
         self.assertEqual(status, 200)

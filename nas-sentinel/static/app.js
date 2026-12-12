@@ -2918,7 +2918,7 @@ function renderCloudflareIntel(cf) {
     if (countriesEl) countriesEl.textContent = t("cf.stat_countries_unit");
     if (lastSyncEl) lastSyncEl.textContent = t("cf.not_configured");
     if (topPathsEl) {
-      topPathsEl.innerHTML = `<span class="badge" style="color:var(--text-secondary); cursor:pointer;" onclick="openCfConfigModal()">${t("cf.click_config")}</span>`;
+      topPathsEl.innerHTML = `<span class="badge" style="color:var(--text-secondary); cursor:pointer;" data-action="openCfConfigModal">${t("cf.click_config")}</span>`;
     }
     if (eventsBody) {
       eventsBody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-secondary); font-family:var(--font-mono);">
@@ -3114,6 +3114,109 @@ async function triggerCfSync() {
 }
 
 // Initial load — loopback bootstrap unlocks without digging api_token.txt
+// ---------------------------------------------------------------------------
+// Declarative UI actions (CSP: no inline event handlers)
+//
+// Markup uses data-action / data-change-action / data-input-action (+ optional
+// data-arg) instead of onclick/onchange/oninput, so the Content-Security-Policy
+// can drop script-src 'unsafe-inline'. Only names in this frozen allowlist can
+// be dispatched; nothing is looked up on window by name.
+// Each entry receives (element, event).
+// ---------------------------------------------------------------------------
+const UI_ACTIONS = Object.freeze({
+  // Navigation / tabs
+  switchTab: (el) => switchTab(el.dataset.arg),
+  switchGuideTab: (el) => switchGuideTab(el.dataset.arg),
+  selectLanguage: (el) => selectLanguage(el.dataset.arg),
+  toggleLangMenu: (_el, ev) => toggleLangMenu(ev),
+  toggleAdminMenu: (_el, ev) => toggleAdminMenu(ev),
+  toggleTheme: () => toggleTheme(),
+  toggleAutoPoll: () => toggleAutoPoll(),
+
+  // Admin menu shortcuts
+  openSetupModalFromMenu: () => { openSetupModal(); closeAdminMenu(); },
+  openGuideModalFromMenu: () => { openGuideModal(); closeAdminMenu(); },
+  openFilesExplorerFromMenu: () => { loadFilesExplorer(); closeAdminMenu(); switchTab("fim"); },
+
+  // Scans / data
+  triggerScan: (el) => triggerScan(el.dataset.arg),
+  triggerCfSync: () => triggerCfSync(),
+  loadFilesExplorer: () => loadFilesExplorer(),
+  debouncedLoadFiles: () => debouncedLoadFiles(),
+
+  // Reset-baseline modal
+  openResetBaselineModal: () => openResetBaselineModal(),
+  closeResetBaselineModal: () => closeResetBaselineModal(),
+  confirmResetBaseline: () => confirmResetBaseline(),
+  onModalOverlayClick: (_el, ev) => onModalOverlayClick(ev),
+
+  // Guide modal
+  closeGuideModal: () => closeGuideModal(),
+  onGuideModalOverlayClick: (_el, ev) => onGuideModalOverlayClick(ev),
+
+  // Cloudflare modal
+  openCfConfigModal: () => openCfConfigModal(),
+  closeCfConfigModal: () => closeCfConfigModal(),
+  submitCfConfig: (el) => submitCfConfig(el.dataset.arg === "true"),
+  onCfModalOverlayClick: (_el, ev) => onCfModalOverlayClick(ev),
+
+  // Setup wizard
+  closeSetupModal: () => closeSetupModal(),
+  onSetupModalOverlayClick: (_el, ev) => onSetupModalOverlayClick(ev),
+  testNasConnection: () => testNasConnection(),
+  saveSetupConfigDraft: () => saveSetupConfig({ persistOnly: true }),
+  saveSetupConfigGoLive: () => saveSetupConfig({ goLive: true }),
+  skipSetupOffline: () => skipSetupOffline(),
+  generateNewSshKey: () => generateNewSshKey(),
+  copySetupKeyCmd: () => copySetupKeyCmd(),
+  toggleSetupSshHelp: () => toggleSetupSshHelp(),
+  toggleSetupCfSection: () => toggleSetupCfSection(),
+  testSetupCfConnection: () => testSetupCfConnection(),
+  onSshKeySelectChange: () => onSshKeySelectChange(),
+
+  // API token gate
+  saveApiAuthTokenFromModal: () => saveApiAuthTokenFromModal(),
+  retryLocalhostUnlockFromModal: () => retryLocalhostUnlockFromModal(),
+  copyApiTokenFromModal: () => copyApiTokenFromModal(),
+});
+
+function runUiAction(el, ev, attr) {
+  const name = el.getAttribute(attr);
+  const action = Object.prototype.hasOwnProperty.call(UI_ACTIONS, name) ? UI_ACTIONS[name] : null;
+  if (!action) {
+    console.warn(`[ui] unknown ${attr}="${name}"`);
+    return;
+  }
+  if (ev.type === "click" && el.tagName === "A") ev.preventDefault();
+  try {
+    const result = action(el, ev);
+    if (result && typeof result.catch === "function") {
+      result.catch((err) => console.error(`[ui] action ${name} failed`, err));
+    }
+  } catch (err) {
+    console.error(`[ui] action ${name} failed`, err);
+  }
+}
+
+// Emulates inline-handler bubbling: run every matching element from the
+// target up to <body>, stopping if a handler calls stopPropagation().
+// Listening on <body> (not window) keeps stopPropagation() effective against
+// the window-level "click outside closes menus" listener.
+function dispatchUiEvent(ev, attr) {
+  let node = ev.target instanceof Element ? ev.target : ev.target && ev.target.parentElement;
+  while (node && node !== document.body) {
+    if (node.hasAttribute(attr)) {
+      runUiAction(node, ev, attr);
+      if (ev.cancelBubble) break;
+    }
+    node = node.parentElement;
+  }
+}
+
+document.body.addEventListener("click", (ev) => dispatchUiEvent(ev, "data-action"));
+document.body.addEventListener("change", (ev) => dispatchUiEvent(ev, "data-change-action"));
+document.body.addEventListener("input", (ev) => dispatchUiEvent(ev, "data-input-action"));
+
 initTheme();
 initLanguage();
 (async () => {
@@ -3246,7 +3349,7 @@ function buildSshRecoveryHtml(errorCode, fallbackError) {
     : "";
   const hasAuthCmd = !!(document.getElementById("setupKeyCommandText") || {}).value;
   const copyBtn = hasAuthCmd
-    ? `<button type="button" class="btn" onclick="copySetupKeyCmd()" style="padding:4px 10px; font-size:11.5px;">${t("setup.err.copy_auth")}</button>`
+    ? `<button type="button" class="btn" data-action="copySetupKeyCmd" style="padding:4px 10px; font-size:11.5px;">${t("setup.err.copy_auth")}</button>`
     : "";
   return `
     <div style="font-weight:700; font-size:13px; margin-bottom:4px;">❌ ${escapeHtml(title)}</div>
@@ -3256,8 +3359,8 @@ function buildSshRecoveryHtml(errorCode, fallbackError) {
       <strong>${t("setup.err.next")}</strong>
       ${steps}
       <div class="setup-recovery-actions">
-        <button type="button" class="btn" onclick="testNasConnection()" style="padding:4px 10px; font-size:11.5px; border-color:var(--border-cyan); color:var(--accent-secondary);">${t("setup.err.retry")}</button>
-        <button type="button" class="btn" onclick="toggleSetupSshHelp()" style="padding:4px 10px; font-size:11.5px;">${t("setup.err.scroll_steps")}</button>
+        <button type="button" class="btn" data-action="testNasConnection" style="padding:4px 10px; font-size:11.5px; border-color:var(--border-cyan); color:var(--accent-secondary);">${t("setup.err.retry")}</button>
+        <button type="button" class="btn" data-action="toggleSetupSshHelp" style="padding:4px 10px; font-size:11.5px;">${t("setup.err.scroll_steps")}</button>
         ${copyBtn}
       </div>
     </div>

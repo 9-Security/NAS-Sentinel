@@ -7,17 +7,7 @@
   <link rel="icon" type="image/png" href="/favicon.png">
 
   <!-- Immediate Theme & Language Initialization (Zero-Flicker) -->
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem('9sec_theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', t);
-        var l = localStorage.getItem('9sec_lang') || 'zh-TW';
-        if (l === 'tw') l = 'zh-TW';
-        document.documentElement.setAttribute('lang', l === 'zh-TW' ? 'zh-Hant' : (l === 'jp' ? 'ja' : 'en'));
-      } catch (e) {}
-    })();
-  </script>
+  <script src="/theme-init.js"></script>
 
   <!-- Google Fonts: Inter & JetBrains Mono (Nine-Security Standard) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1322,7 +1312,7 @@
       <span class="mono" style="font-size:11.5px; color:var(--text-secondary);" id="lastScanTime">--:--:--</span>
 
       <!-- Auto Poll Pill Switch -->
-      <div id="btnTogglePoll" class="poll-pill active" onclick="toggleAutoPoll()" data-i18n-title="poll.toggle_title" title="點擊切換 自動定時輪詢 / 暫停">
+      <div id="btnTogglePoll" class="poll-pill active" data-action="toggleAutoPoll" data-i18n-title="poll.toggle_title" title="點擊切換 自動定時輪詢 / 暫停">
         <span class="poll-dot"></span>
         <span id="pollStatusLabel" data-i18n="poll.active">自動輪詢</span>
         <span id="countdownText" style="font-weight:700;">15s</span>
@@ -1333,11 +1323,11 @@
 
       <!-- Unified Scan Button Group -->
       <div class="scan-group">
-        <button class="btn-scan-primary" id="btnFastScan" onclick="triggerScan('fast')" data-i18n-title="scan.fast_title" title="快速掃描：核心系統設定、關鍵網頁與開放埠 (約 0.8 秒)">
+        <button class="btn-scan-primary" id="btnFastScan" data-action="triggerScan" data-arg="fast" data-i18n-title="scan.fast_title" title="快速掃描：核心系統設定、關鍵網頁與開放埠 (約 0.8 秒)">
           <span id="scanPrimaryIcon">⚡</span>
           <span id="scanPrimaryText" data-i18n="scan.fast">快速掃描</span>
         </button>
-        <button class="btn-scan-secondary" id="btnDeepScan" onclick="triggerScan('deep')" data-i18n-title="scan.deep_title" title="深度掃描：全量 DSM 網頁樹與 1,786 檔完整 SHA-256 (約 3.5 秒)">
+        <button class="btn-scan-secondary" id="btnDeepScan" data-action="triggerScan" data-arg="deep" data-i18n-title="scan.deep_title" title="深度掃描：全量 DSM 網頁樹與 1,786 檔完整 SHA-256 (約 3.5 秒)">
           <span data-i18n="scan.deep">🔍 深度</span>
         </button>
       </div>
@@ -1346,12 +1336,12 @@
 
       <!-- Admin / Settings Dropdown -->
       <div class="admin-menu-wrap">
-        <button class="btn" id="btnAdminMenu" onclick="toggleAdminMenu(event)" style="padding:6px 11px;">
+        <button class="btn" id="btnAdminMenu" data-action="toggleAdminMenu" style="padding:6px 11px;">
           <span data-i18n="top.admin">⚙️ 管理 ▾</span>
         </button>
         <div id="adminDropdown" class="admin-menu-dropdown">
           <div class="admin-menu-header" data-i18n="admin.baseline_header">安全基準維護</div>
-          <button class="admin-menu-item danger" onclick="openResetBaselineModal()">
+          <button class="admin-menu-item danger" data-action="openResetBaselineModal">
             <span>🛡️</span>
             <div>
               <div style="font-weight:600;" data-i18n="admin.rebuild_baseline">重建安全基線...</div>
@@ -1360,18 +1350,18 @@
           </button>
           <div style="height:1px; background:var(--border-muted); margin:5px 0;"></div>
           <div class="admin-menu-header" data-i18n="admin.tools_header">快速工具與設定</div>
-          <button class="admin-menu-item" onclick="loadFilesExplorer(); closeAdminMenu(); switchTab('fim');">
+          <button class="admin-menu-item" data-action="openFilesExplorerFromMenu">
             <span>🗄️</span>
             <div data-i18n="admin.search_files">檢索 1,786 監控檔案</div>
           </button>
-          <button class="admin-menu-item" onclick="openSetupModal(); closeAdminMenu();">
+          <button class="admin-menu-item" data-action="openSetupModalFromMenu">
             <span>⚙️</span>
             <div>
               <div style="font-weight:600;" data-i18n="admin.system_settings">系統連線與參數設定...</div>
               <div style="font-size:11px; color:#9ca3af;" data-i18n="admin.system_settings_desc">設定 NAS IP、SSH 金鑰與 Cloudflare</div>
             </div>
           </button>
-          <button class="admin-menu-item" onclick="openGuideModal(); closeAdminMenu();">
+          <button class="admin-menu-item" data-action="openGuideModalFromMenu">
             <span>📖</span>
             <div>
               <div style="font-weight:600;" data-i18n="admin.user_guide">系統功能操作手冊...</div>
@@ -1384,25 +1374,25 @@
       <div class="v-divider"></div>
 
       <!-- Theme Toggle (Dark / Light) -->
-      <button id="theme-toggle" class="btn" onclick="toggleTheme()" data-i18n-title="theme.toggle_title" title="切換深色 / 淺色主題 (Toggle Dark/Light Mode)" aria-label="Toggle Theme" style="padding:6px 10px; font-size:15px; justify-content:center; min-width:40px;">
+      <button id="theme-toggle" class="btn" data-action="toggleTheme" data-i18n-title="theme.toggle_title" title="切換深色 / 淺色主題 (Toggle Dark/Light Mode)" aria-label="Toggle Theme" style="padding:6px 10px; font-size:15px; justify-content:center; min-width:40px;">
         <span id="theme-icon">🌙</span>
       </button>
 
       <!-- Language Selector Dropdown (zh-TW, EN, JP) -->
       <div class="lang-selector-wrap" style="position:relative;">
-        <button class="btn" id="btnLangMenu" onclick="toggleLangMenu(event)" style="padding:6px 11px; min-width:82px; justify-content:center;" data-i18n-title="lang.toggle_title" title="切換語系">
+        <button class="btn" id="btnLangMenu" data-action="toggleLangMenu" style="padding:6px 11px; min-width:82px; justify-content:center;" data-i18n-title="lang.toggle_title" title="切換語系">
           🌐 <span id="currentLangLabel">TW</span> ▾
         </button>
         <div id="langDropdown" class="admin-menu-dropdown" style="min-width:150px; right:0;">
-          <button class="admin-menu-item" onclick="selectLanguage('zh-TW')">
+          <button class="admin-menu-item" data-action="selectLanguage" data-arg="zh-TW">
             <span style="font-size:15px;">🇹🇼</span>
             <div style="font-weight:600;">繁體中文</div>
           </button>
-          <button class="admin-menu-item" onclick="selectLanguage('en')">
+          <button class="admin-menu-item" data-action="selectLanguage" data-arg="en">
             <span style="font-size:15px;">🇺🇸</span>
             <div style="font-weight:600;">English</div>
           </button>
-          <button class="admin-menu-item" onclick="selectLanguage('jp')">
+          <button class="admin-menu-item" data-action="selectLanguage" data-arg="jp">
             <span style="font-size:15px;">🇯🇵</span>
             <div style="font-weight:600;">日本語</div>
           </button>
@@ -1425,7 +1415,7 @@
         <div style="font-size:13px; color:#fecaca; margin-top:2px;" id="alertBannerDesc" data-i18n="alert.banner_desc">請立即檢視下方「檔案異動警報」或「網路監聽埠」清單。</div>
       </div>
       <div>
-        <button class="btn" onclick="switchTab('fim')" data-i18n="alert.btn_details">查看檔案異動詳情</button>
+        <button class="btn" data-action="switchTab" data-arg="fim" data-i18n="alert.btn_details">查看檔案異動詳情</button>
       </div>
     </div>
 
@@ -1512,10 +1502,10 @@
 
     <!-- Navigation Tabs -->
     <nav class="tabs">
-      <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')" data-i18n="tabs.overview">📊 即時視覺化總覽與告警</button>
-      <button class="tab-btn" data-tab="fim" onclick="switchTab('fim')"><span data-i18n="tabs.fim">🕸️ 網頁伺服器與檔案完整性 (FIM)</span> <span id="tabFimCount" class="badge badge-ok" style="margin-left:6px; padding:1px 7px;">0</span></button>
-      <button class="tab-btn" data-tab="network" onclick="switchTab('network')" data-i18n="tabs.network">🌐 網路連線與監聽埠矩陣</button>
-      <button class="tab-btn" data-tab="security" onclick="switchTab('security')" data-i18n="tabs.security">🕵️ Rootkit 偵測、登入活動與守護程序</button>
+      <button class="tab-btn active" data-tab="overview" data-action="switchTab" data-arg="overview" data-i18n="tabs.overview">📊 即時視覺化總覽與告警</button>
+      <button class="tab-btn" data-tab="fim" data-action="switchTab" data-arg="fim"><span data-i18n="tabs.fim">🕸️ 網頁伺服器與檔案完整性 (FIM)</span> <span id="tabFimCount" class="badge badge-ok" style="margin-left:6px; padding:1px 7px;">0</span></button>
+      <button class="tab-btn" data-tab="network" data-action="switchTab" data-arg="network" data-i18n="tabs.network">🌐 網路連線與監聽埠矩陣</button>
+      <button class="tab-btn" data-tab="security" data-action="switchTab" data-arg="security" data-i18n="tabs.security">🕵️ Rootkit 偵測、登入活動與守護程序</button>
     </nav>
 
     <!-- TAB 1: OVERVIEW -->
@@ -1542,7 +1532,7 @@
       <div class="panel" id="overviewAnomaliesPanel" style="display:none; border-color:var(--danger); margin-top:20px;">
         <div class="panel-title" style="color:#ff6699;">
           <span data-i18n="overview.anom_title">🚨 偵測到網頁或系統檔案異動 / 可疑檔案 (即時比對結果)</span>
-          <button class="btn" onclick="switchTab('fim')" data-i18n="overview.anom_goto">前往完整檔案檢視器 →</button>
+          <button class="btn" data-action="switchTab" data-arg="fim" data-i18n="overview.anom_goto">前往完整檔案檢視器 →</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -1588,7 +1578,7 @@
           <span data-i18n="fim.targets_title">📂 受保護之網頁伺服器與關鍵系統目錄範疇</span>
           <div style="display:flex; align-items:center; gap:12px;">
             <span class="mono" style="font-size:12px; color:var(--text-secondary);" id="fimBaselineTimestamp" data-i18n="fim.baseline_prefix">基線建立時間: --</span>
-            <button class="btn btn-warn" style="padding:4px 10px; font-size:12px;" onclick="openResetBaselineModal()" data-i18n="fim.rebuild_btn">🛡️ 重建/維護基準</button>
+            <button class="btn btn-warn" style="padding:4px 10px; font-size:12px;" data-action="openResetBaselineModal" data-i18n="fim.rebuild_btn">🛡️ 重建/維護基準</button>
           </div>
         </div>
         <div class="grid-3" id="fimTargetsGrid" style="margin-bottom:0;"></div>
@@ -1672,8 +1662,8 @@
           <span class="mono" style="font-size:12px; color:var(--text-secondary);" id="fileExplorerCount" data-i18n="fim.explorer_count">顯示 -- / -- 個檔案</span>
         </div>
         <div class="filter-bar">
-          <input type="text" id="fileSearchInput" class="input input-search" placeholder="輸入檔名、路徑 (如 login.cgi, nginx.conf, .php) 或 SHA-256 雜湊搜尋..." data-i18n-placeholder="fim.search_ph" oninput="debouncedLoadFiles()" />
-          <select id="fileCategorySelect" class="select" onchange="loadFilesExplorer()">
+          <input type="text" id="fileSearchInput" class="input input-search" placeholder="輸入檔名、路徑 (如 login.cgi, nginx.conf, .php) 或 SHA-256 雜湊搜尋..." data-i18n-placeholder="fim.search_ph" data-input-action="debouncedLoadFiles" />
+          <select id="fileCategorySelect" class="select" data-change-action="loadFilesExplorer">
             <option value="all" data-i18n="fim.cat_all">所有監控類別 (All Categories)</option>
             <option value="web_root" data-i18n="fim.cat_web_root">DSM 網頁根目錄 (/usr/syno/synoman, html)</option>
             <option value="web_config" data-i18n="fim.cat_web_config">Nginx 設定與樣板 (/etc/nginx, share/nginx)</option>
@@ -1682,7 +1672,7 @@
             <option value="system_binary" data-i18n="fim.cat_binary">核心系統執行檔防木馬 (/bin, /usr/bin, /usr/sbin)</option>
             <option value="shared_watch" data-i18n="fim.cat_shared">共享與暫存敏感區 (/volume1/public, tmp)</option>
           </select>
-          <button class="btn" onclick="loadFilesExplorer()" data-i18n="fim.refresh">🔄 重新整理清單</button>
+          <button class="btn" data-action="loadFilesExplorer" data-i18n="fim.refresh">🔄 重新整理清單</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -1756,8 +1746,8 @@
           <span data-i18n="cf.panel_title">🌐 Cloudflare 邊界網站刺探與 WAF 防禦情資 (Edge Threat Intelligence)</span>
           <div style="display:flex; align-items:center; gap:8px;">
             <span id="cfStatusBadge" class="badge" data-i18n="cf.checking">檢查中...</span>
-            <button class="btn" style="padding:4px 10px; font-size:11.5px;" onclick="triggerCfSync()" data-i18n="cf.sync_btn">🔄 即時同步</button>
-            <button class="btn btn-warn" style="padding:4px 10px; font-size:11.5px;" onclick="openCfConfigModal()" data-i18n="cf.config_btn">⚙️ 設定 API 權杖</button>
+            <button class="btn" style="padding:4px 10px; font-size:11.5px;" data-action="triggerCfSync" data-i18n="cf.sync_btn">🔄 即時同步</button>
+            <button class="btn btn-warn" style="padding:4px 10px; font-size:11.5px;" data-action="openCfConfigModal" data-i18n="cf.config_btn">⚙️ 設定 API 權杖</button>
           </div>
         </div>
 
@@ -1929,7 +1919,7 @@
   </main>
 
   <!-- Modal Dialog for Baseline Reset Confirmation (Anti-Accidental-Click) -->
-  <div id="resetBaselineModal" class="modal-overlay" onclick="onModalOverlayClick(event)">
+  <div id="resetBaselineModal" class="modal-overlay" data-action="onModalOverlayClick">
     <div class="modal-box">
       <div class="modal-title">
         <span data-i18n="reset.title">🛡️ 重建 NAS 安全基準確認</span>
@@ -1951,8 +1941,8 @@
         </p>
       </div>
       <div class="modal-actions">
-        <button class="btn" onclick="closeResetBaselineModal()" data-i18n="reset.btn_cancel">取消</button>
-        <button class="btn btn-warn" id="btnConfirmResetBaseline" onclick="confirmResetBaseline()" style="background:rgba(255, 0, 85, 0.2); border-color:#ff0055; color:#ffffff;" data-i18n="reset.btn_confirm">
+        <button class="btn" data-action="closeResetBaselineModal" data-i18n="reset.btn_cancel">取消</button>
+        <button class="btn btn-warn" id="btnConfirmResetBaseline" data-action="confirmResetBaseline" style="background:rgba(255, 0, 85, 0.2); border-color:#ff0055; color:#ffffff;" data-i18n="reset.btn_confirm">
           ⚠️ 確認重建基準
         </button>
       </div>
@@ -1960,7 +1950,7 @@
   </div>
 
   <!-- Modal Dialog for Cloudflare API Configuration -->
-  <div id="cfConfigModal" class="modal-overlay" onclick="onCfModalOverlayClick(event)">
+  <div id="cfConfigModal" class="modal-overlay" data-action="onCfModalOverlayClick">
     <div class="modal-box" style="max-width:560px;">
       <div class="modal-title">
         <span data-i18n="cf.title">🌐 Cloudflare 邊界日誌 API 連線設定</span>
@@ -1996,15 +1986,15 @@
         <div id="cfModalMsg" style="display:none; padding:8px 12px; border-radius:6px; font-size:12px; font-family:var(--font-mono); margin-bottom:12px;"></div>
       </div>
       <div class="modal-actions">
-        <button class="btn" onclick="closeCfConfigModal()" data-i18n="cf.btn_cancel">取消</button>
-        <button class="btn" id="btnTestCf" onclick="submitCfConfig(true)" data-i18n="cf.btn_test">🧪 測試連線</button>
-        <button class="btn btn-primary" id="btnSaveCf" onclick="submitCfConfig(false)" data-i18n="cf.btn_save">💾 儲存並啟用</button>
+        <button class="btn" data-action="closeCfConfigModal" data-i18n="cf.btn_cancel">取消</button>
+        <button class="btn" id="btnTestCf" data-action="submitCfConfig" data-arg="true" data-i18n="cf.btn_test">🧪 測試連線</button>
+        <button class="btn btn-primary" id="btnSaveCf" data-action="submitCfConfig" data-arg="false" data-i18n="cf.btn_save">💾 儲存並啟用</button>
       </div>
     </div>
   </div>
 
   <!-- Modal Dialog for Initial Setup Wizard & Connection Settings -->
-  <div id="setupWizardModal" class="modal-overlay" onclick="onSetupModalOverlayClick(event)">
+  <div id="setupWizardModal" class="modal-overlay" data-action="onSetupModalOverlayClick">
     <div class="modal-box" style="max-width:680px; border-color:var(--border-cyan); box-shadow: 0 20px 60px rgba(0,0,0,0.85), var(--shadow-glow-cyan);">
       <div class="modal-title" style="display:flex; align-items:center; justify-content:space-between;">
         <div style="display:flex; align-items:center; gap:9px;">
@@ -2016,7 +2006,7 @@
             </div>
           </div>
         </div>
-        <button id="btnSetupCloseX" class="btn" onclick="closeSetupModal()" style="padding:2px 8px; font-size:14px; border:none; background:transparent;">✕</button>
+        <button id="btnSetupCloseX" class="btn" data-action="closeSetupModal" style="padding:2px 8px; font-size:14px; border:none; background:transparent;">✕</button>
       </div>
 
       <div class="modal-body" style="max-height:75vh; overflow-y:auto; padding-right:6px;">
@@ -2050,7 +2040,7 @@
               <div class="setup-step-title" data-i18n="setup.step3_title">產生金鑰，並在 NAS 上授權一次</div>
               <div class="setup-step-body" data-i18n="setup.step3_body">點「產生專用金鑰」並設定一組至少 8 字元的保護密碼。複製出現的一行指令，到 DSM <strong>控制台 → 任務排程表</strong> → 新增「使用者定義的指令碼」，貼上後<strong>執行一次</strong>即可（不必開黑視窗終端機）。</div>
               <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-                <a href="javascript:void(0)" onclick="generateNewSshKey()" style="font-size:12px; color:var(--accent-secondary); text-decoration:none; font-weight:600;" data-i18n="setup.keygen_link">🔑 產生專用金鑰</a>
+                <a href="#" role="button" data-action="generateNewSshKey" style="font-size:12px; color:var(--accent-secondary); text-decoration:none; font-weight:600;" data-i18n="setup.keygen_link">🔑 產生專用金鑰</a>
                 <span style="font-size:11px; color:var(--text-muted);" data-i18n="setup.step3_hint">金鑰檔只會存在這台電腦的 ~/.ssh/</span>
               </div>
               <div id="setupKeyHelperPanel" style="display:none; margin-top:10px; background:rgba(0,0,0,0.45); border:1px dashed var(--border-cyan); border-radius:6px; padding:10px 12px; font-size:11.5px;">
@@ -2058,7 +2048,7 @@
                 <div style="color:var(--text-secondary); margin-bottom:6px;" data-i18n="setup.key_auth_desc">任務使用者請選您的管理員帳號。執行成功後回到這裡按「測試連線」。</div>
                 <div style="display:flex; gap:6px;">
                   <input type="text" id="setupKeyCommandText" readonly class="input" style="width:100%; font-size:11px; color:#00ff41; background:rgba(0,0,0,0.7);" />
-                  <button class="btn" onclick="copySetupKeyCmd()" style="white-space:nowrap; padding:4px 10px;" data-i18n="setup.copy_btn">📋 複製</button>
+                  <button class="btn" data-action="copySetupKeyCmd" style="white-space:nowrap; padding:4px 10px;" data-i18n="setup.copy_btn">📋 複製</button>
                 </div>
               </div>
             </div>
@@ -2098,7 +2088,7 @@
                 本機登入金鑰（建議用上方產生）
               </label>
             </div>
-            <select id="setupSshKeySelect" class="input" onchange="onSshKeySelectChange()" style="width:100%; font-family:var(--font-mono); margin-bottom:6px;">
+            <select id="setupSshKeySelect" class="input" data-change-action="onSshKeySelectChange" style="width:100%; font-family:var(--font-mono); margin-bottom:6px;">
               <option value="" data-i18n="setup.key_default_opt">(自動使用本機 ~/.ssh 預設金鑰)</option>
             </select>
             <input type="text" id="setupSshKeyCustom" class="input" placeholder="例如：~/.ssh/id_ed25519（僅允許 ~/.ssh 內檔案）" data-i18n-placeholder="setup.key_custom_ph" style="width:100%; font-family:var(--font-mono); font-size:12px; margin-bottom:6px;" />
@@ -2108,7 +2098,7 @@
 
           <!-- Quick Test Button & Feedback Panel -->
           <div>
-            <button type="button" class="btn" id="btnTestNasConnect" onclick="testNasConnection()" style="width:100%; padding:9px; border-color:var(--border-cyan); color:var(--accent-secondary); font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px;">
+            <button type="button" class="btn" id="btnTestNasConnect" data-action="testNasConnection" style="width:100%; padding:9px; border-color:var(--border-cyan); color:var(--accent-secondary); font-size:13px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px;">
               <span id="btnTestNasIcon">⚡</span>
               <span id="btnTestNasText" data-i18n="setup.btn_test">測試連線並探測 NAS</span>
             </button>
@@ -2119,7 +2109,7 @@
 
           <!-- Cloudflare (Optional) Collapsible -->
           <div style="border-top:1px solid var(--border-muted); padding-top:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleSetupCfSection()">
+            <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" data-action="toggleSetupCfSection">
               <span style="font-size:12.5px; font-family:var(--font-mono); font-weight:600; color:var(--text-main);" data-i18n="setup.cf_header">
                 🌐 Cloudflare 邊界日誌監控 (選填，可稍後設定)
               </span>
@@ -2140,7 +2130,7 @@
                   <input type="checkbox" id="setupCfEnabled" style="width:auto; cursor:pointer;" />
                   <label for="setupCfEnabled" style="font-size:12px; cursor:pointer;" data-i18n="setup.cf_enable">啟用 Cloudflare 邊界安全情報自動排程同步</label>
                 </div>
-                <button type="button" class="btn" id="btnTestSetupCf" onclick="testSetupCfConnection()" style="padding:4px 10px; font-size:11.5px; font-weight:600; color:var(--accent-secondary); border-color:var(--border-cyan);" data-i18n="setup.btn_test_cf">
+                <button type="button" class="btn" id="btnTestSetupCf" data-action="testSetupCfConnection" style="padding:4px 10px; font-size:11.5px; font-weight:600; color:var(--accent-secondary); border-color:var(--border-cyan);" data-i18n="setup.btn_test_cf">
                   🧪 測試連線 (Test)
                 </button>
               </div>
@@ -2157,14 +2147,14 @@
           <span data-i18n="setup.footnote">🔒 密鑰僅儲存在本地端 data/ 目錄</span>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
-          <button class="btn" id="btnSkipSetupOffline" onclick="skipSetupOffline()" title="Unlock the SOC UI without changing nas_host / SSH key (SSH workers stay paused)" data-i18n="setup.btn_skip">
+          <button class="btn" id="btnSkipSetupOffline" data-action="skipSetupOffline" title="Unlock the SOC UI without changing nas_host / SSH key (SSH workers stay paused)" data-i18n="setup.btn_skip">
             🚪 稍後設定，先進入戰情室
           </button>
-          <button class="btn" id="btnPersistSetupOffline" onclick="saveSetupConfig({ persistOnly: true })" title="Always write host/user/port/key to config.json — never blocked by SSH timeout" data-i18n="setup.btn_persist">
+          <button class="btn" id="btnPersistSetupOffline" data-action="saveSetupConfigDraft" title="Always write host/user/port/key to config.json — never blocked by SSH timeout" data-i18n="setup.btn_persist">
             💾 儲存連線設定
           </button>
-          <button class="btn" id="btnCancelSetup" onclick="closeSetupModal()" data-i18n="setup.btn_close">關閉</button>
-          <button class="btn btn-primary" id="btnSaveSetup" onclick="saveSetupConfig({ goLive: true })" style="box-shadow:var(--shadow-glow-green);" title="Save settings, then probe SSH. If probe fails, settings still stay saved (offline)." data-i18n="setup.btn_golive">
+          <button class="btn" id="btnCancelSetup" data-action="closeSetupModal" data-i18n="setup.btn_close">關閉</button>
+          <button class="btn btn-primary" id="btnSaveSetup" data-action="saveSetupConfigGoLive" style="box-shadow:var(--shadow-glow-green);" title="Save settings, then probe SSH. If probe fails, settings still stay saved (offline)." data-i18n="setup.btn_golive">
             🛡️ 測試並上線 (Test &amp; go live)
           </button>
         </div>
@@ -2173,7 +2163,7 @@
   </div>
 
   <!-- Modal Dialog for User & Operations Guide -->
-  <div id="userGuideModal" class="modal-overlay" onclick="onGuideModalOverlayClick(event)">
+  <div id="userGuideModal" class="modal-overlay" data-action="onGuideModalOverlayClick">
     <div class="modal-box" style="max-width:860px; max-height:88vh; display:flex; flex-direction:column; padding:0; overflow:hidden; border-color:var(--border-cyan); box-shadow:0 25px 60px rgba(0,0,0,0.85), var(--shadow-glow-cyan);">
       <!-- Header -->
       <div class="modal-title" style="padding:16px 20px; border-bottom:1px solid var(--border-muted); margin-bottom:0; display:flex; justify-content:space-between; align-items:center;">
@@ -2181,27 +2171,27 @@
           <span style="font-size:20px;">📖</span>
           <span style="font-size:15px; font-weight:700; letter-spacing:0.04em;" data-i18n="guide.modal_title">NAS Sentinel 系統功能操作手冊 (Operations Guide)</span>
         </div>
-        <button class="btn" onclick="closeGuideModal()" style="padding:2px 8px; font-size:14px; border:none; background:transparent; color:var(--text-muted); cursor:pointer;">✕</button>
+        <button class="btn" data-action="closeGuideModal" style="padding:2px 8px; font-size:14px; border:none; background:transparent; color:var(--text-muted); cursor:pointer;">✕</button>
       </div>
 
       <!-- Navigation Tabs -->
       <div class="guide-tabs">
-        <button class="guide-tab-btn active" data-guide-tab="quickstart" onclick="switchGuideTab('quickstart')">
+        <button class="guide-tab-btn active" data-guide-tab="quickstart" data-action="switchGuideTab" data-arg="quickstart">
           <span data-i18n="guide.tab_quickstart">🚀 快速上手</span>
         </button>
-        <button class="guide-tab-btn" data-guide-tab="fim" onclick="switchGuideTab('fim')">
+        <button class="guide-tab-btn" data-guide-tab="fim" data-action="switchGuideTab" data-arg="fim">
           <span data-i18n="guide.tab_fim">🔍 檔案完整性 (FIM)</span>
         </button>
-        <button class="guide-tab-btn" data-guide-tab="inotify" onclick="switchGuideTab('inotify')">
+        <button class="guide-tab-btn" data-guide-tab="inotify" data-action="switchGuideTab" data-arg="inotify">
           <span data-i18n="guide.tab_inotify">⚡ 即時核心串流</span>
         </button>
-        <button class="guide-tab-btn" data-guide-tab="cf" onclick="switchGuideTab('cf')">
+        <button class="guide-tab-btn" data-guide-tab="cf" data-action="switchGuideTab" data-arg="cf">
           <span data-i18n="guide.tab_cf">🌐 Cloudflare 邊界情資</span>
         </button>
-        <button class="guide-tab-btn" data-guide-tab="audit" onclick="switchGuideTab('audit')">
+        <button class="guide-tab-btn" data-guide-tab="audit" data-action="switchGuideTab" data-arg="audit">
           <span data-i18n="guide.tab_audit">🔌 網路與金鑰審計</span>
         </button>
-        <button class="guide-tab-btn" data-guide-tab="faq" onclick="switchGuideTab('faq')">
+        <button class="guide-tab-btn" data-guide-tab="faq" data-action="switchGuideTab" data-arg="faq">
           <span data-i18n="guide.tab_faq">❓ 常見問題 FAQ</span>
         </button>
       </div>
@@ -2221,7 +2211,7 @@
         <a href="https://github.com/9-Security/NAS-Sentinel/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener noreferrer" class="btn" style="padding:5px 12px; font-size:12px; color:var(--accent-secondary); border-color:var(--border-cyan); text-decoration:none;">
           🔗 <span data-i18n="guide.btn_github">在 GitHub 閱讀完整技術文檔</span>
         </a>
-        <button class="btn btn-primary" onclick="closeGuideModal()" style="padding:6px 18px; font-size:12.5px;">
+        <button class="btn btn-primary" data-action="closeGuideModal" style="padding:6px 18px; font-size:12.5px;">
           <span data-i18n="guide.btn_gotit">我知道了 (Got it)</span>
         </button>
       </div>
@@ -2248,9 +2238,9 @@
         </div>
       </div>
       <div class="modal-actions" style="justify-content:flex-end; gap:10px; flex-wrap:wrap;">
-        <button type="button" class="btn" onclick="retryLocalhostUnlockFromModal()">Localhost unlock</button>
-        <button type="button" class="btn" onclick="copyApiTokenFromModal()">Copy token</button>
-        <button type="button" class="btn btn-primary" onclick="saveApiAuthTokenFromModal()">Unlock Dashboard</button>
+        <button type="button" class="btn" data-action="retryLocalhostUnlockFromModal">Localhost unlock</button>
+        <button type="button" class="btn" data-action="copyApiTokenFromModal">Copy token</button>
+        <button type="button" class="btn btn-primary" data-action="saveApiAuthTokenFromModal">Unlock Dashboard</button>
       </div>
     </div>
   </div>

@@ -25,12 +25,14 @@ LOOPBACK_HOSTNAMES = frozenset({"localhost", "localhost.localdomain"})
 API_ALLOWED_FETCH_SITES = frozenset({"same-origin", "none"})
 
 # Applied to every response (static files, JSON, errors).
-# 'unsafe-inline' for scripts is required until inline onclick handlers in
-# index.html / app.js are refactored; connect-src/frame-ancestors/base-uri
-# still materially limit exfiltration and clickjacking.
+# Scripts: same-origin files only. No inline <script>, no on* attributes, no
+# javascript: URLs and no eval - UI events are wired through the data-action
+# registry in app.js. 'unsafe-inline' remains for styles only (inline style
+# attributes are not a script-execution vector).
 CONTENT_SECURITY_POLICY = "; ".join([
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self'",
+    "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data:",
