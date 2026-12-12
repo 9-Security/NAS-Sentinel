@@ -139,10 +139,11 @@
       border-bottom: 1px solid var(--border-cyan);
       padding: 12px 28px;
       display: flex;
-      flex-wrap: nowrap;
+      /* Wrap the action cluster onto its own row instead of clipping the brand / threat badge. */
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 10px 20px;
       position: sticky;
       top: 0;
       z-index: 200;
@@ -154,7 +155,7 @@
       align-items: center;
       gap: 14px;
       min-width: 0;
-      flex: 0 1 auto;
+      flex: 1 1 auto;
       overflow: hidden;
     }
 
@@ -190,8 +191,9 @@
       font-weight: 700;
       letter-spacing: 0.04em;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 4px 8px;
       white-space: nowrap;
     }
 
@@ -225,15 +227,20 @@
       overflow: hidden;
       text-overflow: ellipsis;
       margin-top: 2px;
-      max-width: 440px;
+      /* Never let the long host / status line widen the brand: only the title + badge
+         decide when the header wraps. */
+      width: 0;
+      min-width: 100%;
     }
 
     .top-actions {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 10px;
       margin-left: auto;
-      flex-shrink: 0;
+      min-width: 0;
       white-space: nowrap;
     }
 
