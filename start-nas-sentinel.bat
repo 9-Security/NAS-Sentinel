@@ -118,7 +118,9 @@ rem launches; the hint file covers the "NAS-Sentinel" scheduled task, which runs
 rem in its own environment and does NOT inherit variables from this window (#15).
 set "NAS_SENTINEL_PYTHONW=%NS_PYTHONW%"
 if not exist "%NS_DATA%" mkdir "%NS_DATA%" >nul 2>&1
->"%NS_DATA%\launcher_python.txt" echo %NS_PYTHONW%
+rem Written by Python as UTF-16LE: `echo` would use the console code page and
+rem garble non-ASCII paths (e.g. C:\Users\<Chinese name>\...).
+"%NS_PYTHONW%" -c "import pathlib,sys; pathlib.Path(sys.argv[1]).write_text(sys.argv[2], encoding='utf-16-le')" "%NS_DATA%\launcher_python.txt" "%NS_PYTHONW%" >nul 2>&1
 
 schtasks /run /tn "NAS-Sentinel" >nul 2>&1
 if errorlevel 1 (

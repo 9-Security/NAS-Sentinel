@@ -17,8 +17,9 @@
 '
 ' Usage:
 '   wscript start-nas-sentinel-background.vbs                 launch server hidden
-'   cscript //nologo start-nas-sentinel-background.vbs /resolve-only
-'                                                             print "source|path", exit 0/1 (tests)
+'   cscript //nologo start-nas-sentinel-background.vbs /resolve-only [result-file]
+'                                                             print "source|path", exit 0/1 (tests);
+'                                                             optionally also write it UTF-16LE to result-file
 Option Explicit
 
 Const MIN_MINOR = 8
@@ -67,18 +68,40 @@ Function FromEnvOverride()
     If Usable(p) Then FromEnvOverride = p
 End Function
 
+' First line of a text file, without BOM / CR / LF / tabs / surrounding spaces.
+' format: -1 = Unicode (UTF-16LE), 0 = ANSI.
+Function ReadFirstLine(path, format)
+    ReadFirstLine = ""
+    Dim ts, txt, pos
+    On Error Resume Next
+    Set ts = fso.OpenTextFile(path, 1, False, format)
+    If Err.Number <> 0 Then
+        Err.Clear
+        Exit Function
+    End If
+    If Not ts.AtEndOfStream Then txt = ts.ReadAll
+    ts.Close
+    On Error GoTo 0
+    txt = Replace(txt, ChrW(&HFEFF), "")
+    pos = InStr(txt, vbLf)
+    If pos > 0 Then txt = Left(txt, pos - 1)
+    txt = Replace(Replace(Replace(txt, vbCr, ""), vbLf, ""), vbTab, "")
+    ReadFirstLine = Trim(txt)
+End Function
+
+' Written by start-nas-sentinel.bat as UTF-16LE; also accept an ANSI file
+' (older launcher versions or a hand-edited hint).
 Function FromHintFile()
     FromHintFile = ""
-    Dim hintPath, ts, p
+    Dim hintPath, p
     hintPath = strDataDir & "\launcher_python.txt"
     If Not fso.FileExists(hintPath) Then Exit Function
-    On Error Resume Next
-    Set ts = fso.OpenTextFile(hintPath, 1)
-    If Err.Number = 0 Then
-        If Not ts.AtEndOfStream Then p = Trim(ts.ReadLine)
-        ts.Close
+    p = ReadFirstLine(hintPath, -1)
+    If Usable(p) Then
+        FromHintFile = p
+        Exit Function
     End If
-    On Error GoTo 0
+    p = ReadFirstLine(hintPath, 0)
     If Usable(p) Then FromHintFile = p
 End Function
 
@@ -187,12 +210,22 @@ If strPythonw = "" Then strPythonw = FromUserInstalls():    strSource = "user-in
 If strPythonw = "" Then strPythonw = FromAllUsersInstalls(): strSource = "all-users-install"
 If strPythonw = "" Then strPythonw = FromPyLauncher():      strSource = "py-launcher"
 
+Dim resultLine, outTs
 If resolveOnly Then
     If strPythonw = "" Then
-        WScript.StdOut.WriteLine "none|"
-        WScript.Quit 1
+        resultLine = "none|"
+    Else
+        resultLine = strSource & "|" & strPythonw
     End If
-    WScript.StdOut.WriteLine strSource & "|" & strPythonw
+    ' Optional 2nd argument: also write the result as UTF-16LE (console output
+    ' uses the OEM code page and cannot carry every Unicode path).
+    If WScript.Arguments.Count > 1 Then
+        Set outTs = fso.CreateTextFile(WScript.Arguments(1), True, True)
+        outTs.Write resultLine
+        outTs.Close
+    End If
+    WScript.StdOut.WriteLine resultLine
+    If strPythonw = "" Then WScript.Quit 1
     WScript.Quit 0
 End If
 

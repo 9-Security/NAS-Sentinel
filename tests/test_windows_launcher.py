@@ -98,14 +98,21 @@ class LauncherTestBase(unittest.TestCase):
         return env
 
     def resolve(self, env):
+        result_file = self.tmp / f"resolve.{time.monotonic_ns()}.txt"
         r = subprocess.run(
-            ["cscript", "//nologo", str(self.root / "start-nas-sentinel-background.vbs"), "/resolve-only"],
-            env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60,
+            ["cscript", "//nologo", str(self.root / "start-nas-sentinel-background.vbs"),
+             "/resolve-only", str(result_file)],
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", timeout=60,
         )
-        lines = [ln for ln in r.stdout.splitlines() if ln.strip()]
-        self.assertTrue(lines, f"no output; rc={r.returncode} stderr={r.stderr}")
-        source, _, path = lines[-1].partition("|")
+        # Read the UTF-16LE result file: console output cannot carry every Unicode path.
+        self.assertTrue(result_file.is_file(), f"no result; rc={r.returncode} out={r.stdout} err={r.stderr}")
+        source, _, path = result_file.read_text(encoding="utf-16").strip().partition("|")
         return r.returncode, source, path
+
+    def write_hint(self, content: str, encoding: str = "utf-16-le"):
+        hint = self.root / "nas-sentinel" / "data" / "launcher_python.txt"
+        hint.write_bytes(content.encode(encoding))  # bytes: no newline translation
+        return hint
 
     @staticmethod
     def fake_exe(path: Path) -> Path:
@@ -130,15 +137,33 @@ class VbsResolutionTests(LauncherTestBase):
 
     def test_hint_file_used_when_python_not_on_path(self):
         # Scheduled-task scenario: task environment lacks the PATH entry the .bat saw.
-        hint = self.root / "nas-sentinel" / "data" / "launcher_python.txt"
-        hint.write_text(f"{PYTHONW}\r\n", encoding="utf-8")
+        self.write_hint(str(PYTHONW))  # exactly what start-nas-sentinel.bat writes
         rc, source, path = self.resolve(self.env(with_python_on_path=False))
         self.assertEqual((rc, source), (0, "hint"))
         self.assertEqual(Path(path).resolve(), PYTHONW.resolve())
 
+    def test_hint_with_non_ascii_path(self):
+        # e.g. a Windows account named in Chinese: C:\Users\王小明\...
+        target = self.fake_exe(self.tmp / "使用者 王小明" / "Python312" / "pythonw.exe")
+        self.write_hint(str(target))
+        rc, source, path = self.resolve(self.env(with_python_on_path=False))
+        self.assertEqual((rc, source), (0, "hint"))
+        self.assertEqual(path, str(target))
+
+    def test_hint_tolerates_bom_crlf_and_ansi(self):
+        variants = {
+            "utf-16-le + BOM + CRLF": ("\ufeff" + f"{PYTHONW}\r\n", "utf-16-le"),
+            "ANSI + CR CR LF": (f"  {PYTHONW}\r\r\n", "mbcs"),
+        }
+        for label, (content, enc) in variants.items():
+            with self.subTest(label):
+                self.write_hint(content, enc)
+                rc, source, path = self.resolve(self.env(with_python_on_path=False))
+                self.assertEqual((rc, source), (0, "hint"))
+                self.assertEqual(Path(path).resolve(), PYTHONW.resolve())
+
     def test_stale_hint_falls_through(self):
-        hint = self.root / "nas-sentinel" / "data" / "launcher_python.txt"
-        hint.write_text(str(self.tmp / "gone" / "pythonw.exe"), encoding="utf-8")
+        self.write_hint(str(self.tmp / "gone" / "pythonw.exe"))
         rc, source, _ = self.resolve(self.env())
         self.assertEqual((rc, source), (0, "path"))
 
@@ -202,9 +227,14 @@ class BatEndToEndTests(LauncherTestBase):
         conn.close()
 
         data = self.root / "nas-sentinel" / "data"
-        hint = (data / "launcher_python.txt").read_text(encoding="utf-8", errors="replace").strip()
+        hint = (data / "launcher_python.txt").read_text(encoding="utf-16-le").strip()
         self.assertTrue(Path(hint).is_file(), hint)
-        self.assertIn("launch python=", (data / "launcher.log").read_text(encoding="utf-8", errors="replace"))
+        self.assertIn("launch python=", (data / "launcher.log").read_text(encoding="mbcs", errors="replace"))
+        # The hint the .bat wrote must be usable by the VBS when the scheduled
+        # task's environment has no Python on PATH (#15).
+        rc, source, path = self.resolve(self.env(with_python_on_path=False))
+        self.assertEqual((rc, source), (0, "hint"))
+        self.assertEqual(Path(path).resolve(), Path(hint).resolve())
 
         # Second start must not spawn a duplicate server.
         r2 = self._run_bat("start-nas-sentinel.bat", env)
