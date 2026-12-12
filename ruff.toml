@@ -1,0 +1,10 @@
+# Lint baseline enforced in CI. Remote scripts (collector_remote.py,
+# inotify_stream_remote.py) run on DSM's bundled Python 3.8, so target py38.
+target-version = "py38"
+line-length = 120
+extend-exclude = ["runtime"]
+
+[lint]
+# Start with correctness-only rules (syntax errors, undefined names, unused
+# imports/variables, etc.). Tighten incrementally in follow-up PRs.
+select = ["E9", "F"]

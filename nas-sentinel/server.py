@@ -23,6 +23,7 @@ import time
 import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import cloudflare_intel
+import http_guard
 
 # Under pythonw there is no console, so every console child (ssh.exe, ssh-keygen.exe)
 # would get a fresh visible window. Suppress it on Windows.
@@ -1473,13 +1474,44 @@ class MonitorHTTPHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
+    def end_headers(self):
+        # Security headers on every response: static files, JSON and error pages.
+        for name, value in http_guard.SECURITY_HEADERS:
+            self.send_header(name, value)
+        super().end_headers()
+
+    def _allowed_hosts(self) -> frozenset:
+        """Extra hostnames permitted in Host/Origin (IP literals and localhost always are)."""
+        return (
+            http_guard.parse_allowed_hosts(STATE.config.get("allowed_hosts"))
+            | http_guard.parse_allowed_hosts(os.environ.get("MONITOR_ALLOWED_HOSTS"))
+        )
+
+    def _enforce_request_guard(self, parsed_path: str) -> bool:
+        """Reject DNS-rebinding / cross-origin requests before any routing. True = continue."""
+        result = http_guard.check_request(parsed_path, self.headers, self._allowed_hosts())
+        if result.ok:
+            return True
+        try:
+            print(
+                f"[http-guard] refused {self.command} {parsed_path[:200]!r} "
+                f"peer={self._client_peer_host()} code={result.code} "
+                f"host={str(self.headers.get('Host'))[:200]!r} "
+                f"origin={str(self.headers.get('Origin'))[:200]!r}",
+                file=sys.stderr,
+            )
+        except Exception:
+            pass
+        self.close_connection = True
+        self._send_json({"ok": False, "error": result.reason, "error_code": result.code}, status=result.status)
+        return False
+
     def _send_json(self, data, status=200):
         raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(raw)
 
@@ -1524,8 +1556,19 @@ class MonitorHTTPHandler(SimpleHTTPRequestHandler):
             return True
         return self._require_api_auth()
 
+    def do_HEAD(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if not self._enforce_request_guard(parsed.path):
+            return
+        if parsed.path.startswith("/api/"):
+            self.send_error(405, "Method Not Allowed")
+            return
+        super().do_HEAD()
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        if not self._enforce_request_guard(parsed.path):
+            return
 
         if parsed.path == "/api/auth/status":
             loopback = self._is_loopback_peer()
@@ -1676,6 +1719,8 @@ class MonitorHTTPHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
+        if not self._enforce_request_guard(parsed.path):
+            return
         if parsed.path.startswith("/api/") and not self._guard_api(parsed.path):
             return
 
@@ -1988,20 +2033,29 @@ def main():
     host_display = f"{cfg.get('nas_user', 'admin')}@{cfg.get('nas_host', 'not configured')}" if cfg.get("is_configured") else "[尚未設定 - 啟動後由瀏覽器引導配置]"
     listen_host = cfg.get("web_host", "127.0.0.1")
     listen_port = int(cfg.get("web_port", 8088))
-    print(f"============================================================")
-    print(f"  NAS Sentinel - Synology NAS 即時安全與網頁檔案監控系統")
+    print("============================================================")
+    print("  NAS Sentinel - Synology NAS 即時安全與網頁檔案監控系統")
     print(f"  目標主機 : {host_display}")
     print(f"  本機介面 : http://{listen_host}:{listen_port}")
     print(f"  API 權杖 : {api_token}")
     print(f"  Token 檔 : {API_TOKEN_FILE} (backup — prefer browser localhost unlock)")
     print(f"  Unlock   : open http://127.0.0.1:{listen_port} on this PC (loopback auto-loads token)")
-    print(f"  Auth     : Authorization: Bearer <token> required for all /api/* (except auth helpers)")
-    if listen_host in ("0.0.0.0", "::"):
+    print("  Auth     : Authorization: Bearer <token> required for all /api/* (except auth helpers)")
+    if listen_host in ("0.0.0.0", "::") and os.environ.get("NAS_SENTINEL_CONTAINER") == "1":
+        print("  Container: listening on all container interfaces; host exposure is set by the")
+        print("             Docker publish rule (compose default 127.0.0.1:8088). Paste API_TOKEN in the UI.")
+    elif listen_host in ("0.0.0.0", "::"):
         print(f"  WARNING  : Binding {listen_host} exposes the UI/API on all interfaces.")
-        print(f"             Network exposure without TLS + firewall is unsupported.")
-        print(f"             Prefer MONITOR_HOST=127.0.0.1 (Docker Compose default).")
-        print(f"             /api/auth/local-token still refuses non-loopback TCP peers.")
-    print(f"============================================================")
+        print("             Network exposure without TLS + firewall is unsupported.")
+        print("             Prefer MONITOR_HOST=127.0.0.1 (Docker Compose default).")
+        print("             /api/auth/local-token still refuses non-loopback TCP peers.")
+    extra_hosts = sorted(
+        http_guard.parse_allowed_hosts(cfg.get("allowed_hosts"))
+        | http_guard.parse_allowed_hosts(os.environ.get("MONITOR_ALLOWED_HOSTS"))
+    )
+    print("  Hosts    : IP literals + localhost" + (f" + {', '.join(extra_hosts)}" if extra_hosts else "")
+          + " (DNS-rebinding guard; extend via MONITOR_ALLOWED_HOSTS)")
+    print("============================================================")
     inotify_thread = threading.Thread(target=inotify_listener_loop, daemon=True)
     inotify_thread.start()
 
