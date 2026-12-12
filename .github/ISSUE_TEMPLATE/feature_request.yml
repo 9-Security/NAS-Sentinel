@@ -1,0 +1,50 @@
+name: Feature request / 功能建議
+description: Suggest an improvement or a new detection. / 建議改善項目或新的偵測能力。
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        NAS Sentinel keeps the NAS side **zero-footprint and read-only** and the dashboard **localhost-first**. Proposals that install packages on the NAS, write to NAS storage, or expose the dashboard to the network need a strong case and a security discussion.
+        NAS Sentinel 堅持 NAS 端**零足跡、唯讀**、儀表板**預設只綁定本機**。需要在 NAS 安裝套件、寫入 NAS 或對外暴露儀表板的提案，需要充分理由並經過安全討論。
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / 想解決的問題
+      description: What are you trying to do, and what gets in the way? / 您想做什麼？目前遇到什麼阻礙？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution / 建議做法
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered / 考慮過的替代方案
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / 範圍
+      multiple: true
+      options:
+        - Install / launcher / auto-start
+        - Setup wizard / SSH connection
+        - Dashboard UI / translations
+        - FIM / inotify real-time events
+        - Rootkit / process / port detection
+        - Cloudflare integration
+        - Docker
+        - Documentation
+        - Other
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Design constraints / 設計限制
+      options:
+        - label: Needs nothing installed or written on the NAS. / 不需在 NAS 安裝或寫入任何東西。
+        - label: Works with DSM's bundled Python 3.8 if it runs on the NAS. / 若在 NAS 執行，可相容 DSM 內建 Python 3.8。
+        - label: I would like to implement this myself. / 我願意自行實作。

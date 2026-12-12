@@ -1,7 +1,7 @@
 # NAS Sentinel — Synology DSM 零足跡即時安全與檔案完整性監控系統
 
 <p align="center">
-  <a href="README.md">English</a> | <b>繁體中文</b> | <a href="docs/USER_GUIDE.zh-TW.md">📖 操作手冊</a> | <a href="docs/ARCHITECTURE.zh-TW.md">🏗️ 架構規格書</a> | <a href="CHANGELOG.md">Changelog</a> | <a href="SECURITY.md">🔒 安全政策</a>
+  <a href="README.md">English</a> | <b>繁體中文</b> | <a href="docs/USER_GUIDE.zh-TW.md">📖 操作手冊</a> | <a href="docs/ARCHITECTURE.zh-TW.md">🏗️ 架構規格書</a> | <a href="CHANGELOG.md">Changelog</a> | <a href="SECURITY.md">🔒 安全政策</a> | <a href="CONTRIBUTING.zh-TW.md">🤝 參與貢獻</a>
 </p>
 
 <p align="center">
@@ -193,6 +193,8 @@ NAS-Sentinel/
 ├── docker-compose.yml           # Docker Compose 部署配置
 ├── LICENSE                      # MIT 開源授權條款
 ├── CHANGELOG.md                 # 版本更新紀錄
+├── CONTRIBUTING.zh-TW.md        # 參與貢獻指南（英文版：CONTRIBUTING.md）
+├── SECURITY.md                  # 安全政策與私下漏洞回報
 ├── README.md                    # 英文版文件說明
 └── README.zh-TW.md              # 繁體中文說明（本檔）
 ```
@@ -224,6 +226,8 @@ scripts/ci/docker-smoke.sh                    # 選用：Compose 建置 + HTTP �
 ```
 
 每個 Pull Request 皆由 CI 執行相同檢查：Python 3.8（DSM 7.x 內建版本，遠端採集腳本在其上執行）至 3.13 的 Linux，加上 Windows、macOS 與 Docker Compose smoke 測試。
+
+想回報問題或送出 Pull Request？請參閱 [`CONTRIBUTING.zh-TW.md`](CONTRIBUTING.zh-TW.md)，內含錯誤回報須附資訊、專案規範（相容 Python 3.8、只用標準函式庫、NAS 端唯讀、CSP、三語 i18n）與 PR 流程。
 
 ---
 

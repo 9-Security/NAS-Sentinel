@@ -1,7 +1,7 @@
 # NAS Sentinel — Zero-Footprint Real-Time Security & File Integrity Monitoring for Synology DSM
 
 <p align="center">
-  <b>English</b> | <a href="README.zh-TW.md">繁體中文</a> | <a href="docs/USER_GUIDE.md">📖 User Guide</a> | <a href="docs/ARCHITECTURE.md">🏗️ Architecture</a> | <a href="CHANGELOG.md">Changelog</a> | <a href="SECURITY.md">🔒 Security</a>
+  <b>English</b> | <a href="README.zh-TW.md">繁體中文</a> | <a href="docs/USER_GUIDE.md">📖 User Guide</a> | <a href="docs/ARCHITECTURE.md">🏗️ Architecture</a> | <a href="CHANGELOG.md">Changelog</a> | <a href="SECURITY.md">🔒 Security</a> | <a href="CONTRIBUTING.md">🤝 Contributing</a>
 </p>
 
 <p align="center">
@@ -198,6 +198,8 @@ NAS-Sentinel/
 ├── docker-compose.yml           # Docker Compose deployment file
 ├── LICENSE                      # MIT Open-Source License
 ├── CHANGELOG.md                 # Keep a Changelog release notes
+├── CONTRIBUTING.md              # Contributor guide (CONTRIBUTING.zh-TW.md: 繁體中文)
+├── SECURITY.md                  # Security policy & private vulnerability reporting
 ├── README.md                    # Primary English documentation (this file)
 └── README.zh-TW.md              # Traditional Chinese documentation (繁體中文說明)
 ```
@@ -227,6 +229,8 @@ scripts/ci/docker-smoke.sh                    # optional: compose build + HTTP g
 ```
 
 CI runs the same checks on every pull request: Python 3.8 (DSM 7.x bundled Python, which runs the remote collector) through 3.13 on Linux, plus Windows and macOS, and a Docker Compose smoke test.
+
+Want to report a bug or send a pull request? Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for the bug report checklist, project rules (Python 3.8 compatibility, stdlib only, read-only NAS side, CSP, three-language i18n) and the PR workflow.
 
 ---
 

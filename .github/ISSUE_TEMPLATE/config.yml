@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability / 回報安全漏洞
+    url: https://github.com/9-Security/NAS-Sentinel/security/advisories/new
+    about: Please report vulnerabilities privately, never in a public issue. See SECURITY.md. / 請以私下管道回報，勿開公開 issue。
+  - name: User guide / 使用手冊
+    url: https://github.com/9-Security/NAS-Sentinel/blob/main/docs/USER_GUIDE.md
+    about: Setup, SSH key authorization and troubleshooting. / 安裝、SSH 金鑰授權與疑難排解（繁中版：docs/USER_GUIDE.zh-TW.md）。
