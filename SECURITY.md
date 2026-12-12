@@ -33,11 +33,17 @@ This table will list supported release lines once versioned releases begin.
 **Please do not report security vulnerabilities through public GitHub issues,
 pull requests, or discussions.**
 
-Report privately through GitHub:
+**Preferred:** report privately through GitHub:
 **[Report a vulnerability](https://github.com/9-Security/NAS-Sentinel/security/advisories/new)**
-(repository **Security** tab → **Report a vulnerability**).
+(repository **Security** tab → **Report a vulnerability**). This keeps the
+report, discussion and fix in one private advisory.
 
-If that button is unavailable to you, open a public issue titled
+**Alternative:** email **[shar@nine-security.com](mailto:shar@nine-security.com)**
+with the subject `[NAS-Sentinel security]`. Email is not end-to-end encrypted:
+send a short description first, and we will move the details to a private
+GitHub advisory with you.
+
+If neither option works for you, open a public issue titled
 `Security contact request` containing **no technical details**, and a
 maintainer will arrange a private channel.
 
