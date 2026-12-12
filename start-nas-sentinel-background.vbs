@@ -96,13 +96,27 @@ Function FromHintFile()
     Dim hintPath, p
     hintPath = strDataDir & "\launcher_python.txt"
     If Not fso.FileExists(hintPath) Then Exit Function
-    p = ReadFirstLine(hintPath, -1)
+    p = CleanHintLine(ReadFirstLine(hintPath, -1))
     If Usable(p) Then
         FromHintFile = p
         Exit Function
     End If
-    p = ReadFirstLine(hintPath, 0)
+    p = CleanHintLine(ReadFirstLine(hintPath, 0))
     If Usable(p) Then FromHintFile = p
+End Function
+
+' Tolerate hand-edited hint files: UTF-8 BOM (read as ANSI or as U+FEFF),
+' stray CR/LF (e.g. CR CR LF), tabs and surrounding quotes.
+Function CleanHintLine(s)
+    Dim t
+    t = s
+    If Left(t, 3) = Chr(239) & Chr(187) & Chr(191) Then t = Mid(t, 4)
+    t = Replace(t, ChrW(&HFEFF), "")
+    t = Replace(t, vbCr, "")
+    t = Replace(t, vbLf, "")
+    t = Replace(t, vbTab, " ")
+    t = Trim(Replace(t, """", ""))
+    CleanHintLine = t
 End Function
 
 Function FromPortable()

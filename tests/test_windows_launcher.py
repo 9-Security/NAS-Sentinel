@@ -142,6 +142,14 @@ class VbsResolutionTests(LauncherTestBase):
         self.assertEqual((rc, source), (0, "hint"))
         self.assertEqual(Path(path).resolve(), PYTHONW.resolve())
 
+    def test_hand_edited_hint_with_bom_quotes_and_extra_cr(self):
+        # Notepad "UTF-8 with BOM", quoted path, stray CR: still resolves via hint.
+        hint = self.write_hint("")
+        hint.write_bytes(b"\xef\xbb\xbf" + f'"{PYTHONW}"\r\r\n'.encode("utf-8"))
+        rc, source, path = self.resolve(self.env(with_python_on_path=False))
+        self.assertEqual((rc, source), (0, "hint"))
+        self.assertEqual(Path(path).resolve(), PYTHONW.resolve())
+
     def test_hint_with_non_ascii_path(self):
         # e.g. a Windows account named in Chinese: C:\Users\王小明\...
         target = self.fake_exe(self.tmp / "使用者 王小明" / "Python312" / "pythonw.exe")
