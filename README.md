@@ -5,6 +5,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/9-Security/NAS-Sentinel/actions/workflows/ci.yml"><img src="https://github.com/9-Security/NAS-Sentinel/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.synology.com"><img src="https://img.shields.io/badge/Target-Synology%20DSM%207.x-00e5ff.svg" alt="Target: Synology DSM 7.x"></a>
   <img src="https://img.shields.io/badge/NAS%20Footprint-Zero%20(No%20Packages)-00ff41.svg" alt="Zero Footprint">
@@ -71,7 +72,7 @@ cd NAS-Sentinel
   That starts the local UI after extract/clone. It prefers a portable Python under `runtime\python\` (downloads the official embeddable build from python.org on first run if needed — **no “Add Python to PATH” installer**). Runs detached in the background and opens your browser. Details: [`scripts/PORTABLE-WINDOWS.md`](scripts/PORTABLE-WINDOWS.md).
 - **macOS / Linux Users**: Run `./start-nas-sentinel.sh` (system `python3` still required on this slice).
 - **Docker Users**: Copy `.env.example` → `.env`, set a high-entropy `API_TOKEN`, then run `docker compose up -d`.  
-  Compose **binds `127.0.0.1:8088` only** (not `0.0.0.0`). Mount a **single dedicated SSH key** if needed — never the entire `~/.ssh` directory. Publishing the port on all interfaces without auth is **unsupported**.
+  Compose **publishes `127.0.0.1:8088` only** on the host (inside the container the server listens on all container interfaces so the port mapping works). Open `http://127.0.0.1:8088` and paste your `API_TOKEN` (localhost auto-unlock does not apply through Docker's port mapping). Mount a **single dedicated SSH key** if needed — never the entire `~/.ssh` directory. Publishing the port on all interfaces without auth is **unsupported**.
 - **NAS SSH from Windows**: keep **OpenSSH Client** enabled (Optional features) so the wizard can probe your Synology. Portable Python does not replace `ssh` / `ssh-keygen`.
 
 ### Step 3: Dashboard unlocks on this PC, then configure NAS
@@ -187,6 +188,8 @@ NAS-Sentinel/
 │   ├── ensure-portable-python.ps1
 │   └── PORTABLE-WINDOWS.md
 ├── runtime/                     # Optional local portable CPython (gitignored; auto-fetched)
+├── tests/                       # unittest suite (guard, end-to-end HTTP, remote-script smoke)
+├── .github/workflows/ci.yml     # CI: lint, test matrix (Py 3.8–3.13, Linux/Windows/macOS), Docker smoke
 ├── Dockerfile                   # Docker container definition
 ├── docker-compose.yml           # Docker Compose deployment file
 ├── LICENSE                      # MIT Open-Source License
@@ -206,6 +209,20 @@ NAS Sentinel is built with strict privacy-preserving principles:
 - **Zero Cloud Telemetry**: None of your telemetry or scan results leave your local machine.
 - **Git-Safe Credentials**: Live configs, API token file, known_hosts, and machine baselines are gitignored; only `*.example.json` templates are tracked.
 - **Read-Only Telemetry**: Remote execution on the NAS is 100% read-only and never makes unauthorized modifications to your DSM system.
+
+---
+
+## 🧪 Development & Testing
+
+No third-party packages are required. From the repository root:
+
+```bash
+python3 -m unittest discover -s tests -t .   # unit + end-to-end + remote-script smoke (Linux)
+ruff check .                                  # lint baseline (ruff.toml, py38 target)
+scripts/ci/docker-smoke.sh                    # optional: compose build + HTTP guard checks
+```
+
+CI runs the same checks on every pull request: Python 3.8 (DSM 7.x bundled Python, which runs the remote collector) through 3.13 on Linux, plus Windows and macOS, and a Docker Compose smoke test.
 
 ---
 

@@ -5,6 +5,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/9-Security/NAS-Sentinel/actions/workflows/ci.yml"><img src="https://github.com/9-Security/NAS-Sentinel/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://www.synology.com"><img src="https://img.shields.io/badge/Target-Synology%20DSM%207.x-00e5ff.svg" alt="Target: Synology DSM 7.x"></a>
   <img src="https://img.shields.io/badge/NAS%20Footprint-Zero%20(免安裝套件)-00ff41.svg" alt="Zero Footprint">
@@ -71,7 +72,7 @@ cd NAS-Sentinel
   解壓／clone 後即可啟動本機介面。會優先使用 `runtime\python\` 可攜式 Python；若本機沒有 Python，第一次執行會從 python.org 下載官方 embed 套件（**不必**勾選「Add Python to PATH」）。背景常駐並自動開瀏覽器。說明見 [`scripts/PORTABLE-WINDOWS.md`](scripts/PORTABLE-WINDOWS.md)。
 - **macOS / Linux 用戶**：在終端機執行 `./start-nas-sentinel.sh`（此階段仍需系統 `python3`）。
 - **Docker 用戶**：先複製 `.env.example` → `.env` 並設定高熵 `API_TOKEN`，再執行 `docker compose up -d`。  
-  Compose 預設只綁定 `127.0.0.1:8088`（不會對外開放 `0.0.0.0`）。若需 SSH 金鑰，請掛載**單一專用私鑰**，**禁止**掛載整個 `~/.ssh`。未認證的網路暴露不受支援。
+  Compose 在主機端只發布 `127.0.0.1:8088`（容器內部監聽所有容器介面，port mapping 才能連通）。開啟 `http://127.0.0.1:8088` 後請貼上 `API_TOKEN`（經 Docker port mapping 時不適用本機自動解鎖）。若需 SSH 金鑰，請掛載**單一專用私鑰**，**禁止**掛載整個 `~/.ssh`。未認證的網路暴露不受支援。
 - **Windows 連 NAS**：請啟用系統 **OpenSSH 用戶端**（選擇性功能）。可攜式 Python 不會取代 `ssh` / `ssh-keygen`。
 
 ### 步驟 3：本機自動解鎖儀表板，再設定 NAS 連線
@@ -182,6 +183,8 @@ NAS-Sentinel/
 │   ├── ensure-portable-python.ps1
 │   └── PORTABLE-WINDOWS.md
 ├── runtime/                     # 可選本機可攜式 CPython（gitignore；可自動下載）
+├── tests/                       # unittest 測試（防護模組、端對端 HTTP、遠端腳本 smoke）
+├── .github/workflows/ci.yml     # CI：Lint、測試矩陣（Py 3.8–3.13，Linux/Windows/macOS）、Docker smoke
 ├── Dockerfile                   # Docker 容器化構建檔
 ├── docker-compose.yml           # Docker Compose 部署配置
 ├── LICENSE                      # MIT 開源授權條款
@@ -201,6 +204,20 @@ NAS Sentinel 以嚴格的隱私保護原則打造：
 - **零雲端遙測**：您的遙測與掃描結果不會離開本機。
 - **Git 安全憑證**：實際設定、API Token 檔、known_hosts 與機器基線皆已加入 gitignore；倉庫僅追蹤 `*.example.json` 範本。
 - **唯讀遙測**：對 NAS 的遠端執行 100% 唯讀，不會對 DSM 系統做未授權變更。
+
+---
+
+## 🧪 開發與測試
+
+不需安裝任何第三方套件。於 repo 根目錄執行：
+
+```bash
+python3 -m unittest discover -s tests -t .   # 單元 + 端對端 + 遠端腳本 smoke（Linux）
+ruff check .                                  # Lint 基準（ruff.toml，目標 py38）
+scripts/ci/docker-smoke.sh                    # 選用：Compose 建置 + HTTP 防護檢查
+```
+
+每個 Pull Request 皆由 CI 執行相同檢查：Python 3.8（DSM 7.x 內建版本，遠端採集腳本在其上執行）至 3.13 的 Linux，加上 Windows、macOS 與 Docker Compose smoke 測試。
 
 ---
 
