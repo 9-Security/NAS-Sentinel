@@ -22,8 +22,10 @@ process_guard.install_shutdown_signal_handlers()
 child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
 if reg_mode == "register":
     process_guard.register_child(child)
-print(child.pid, flush=True)
 try:
+    # Publish the PID inside the try: the test sends SIGTERM as soon as it reads
+    # this line, and the handler raises KeyboardInterrupt, which must be caught.
+    print(child.pid, flush=True)
     while True:
         time.sleep(0.2)
 except KeyboardInterrupt:
