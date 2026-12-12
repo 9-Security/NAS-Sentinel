@@ -1,0 +1,114 @@
+name: Bug report / 錯誤回報
+description: Something does not work as documented. / 功能未如文件所述運作。
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. English or Traditional Chinese are both fine. / 感謝回報，英文或繁體中文皆可。
+
+        **Security vulnerability? Do not file it here.** Use [private vulnerability reporting](https://github.com/9-Security/NAS-Sentinel/security/advisories/new) as described in [SECURITY.md](https://github.com/9-Security/NAS-Sentinel/blob/main/SECURITY.md).
+        **安全漏洞請勿在此回報**，請改用私下回報管道。
+
+        **Remove secrets before posting** / **貼上前請移除機敏資訊**: API token, `Authorization: Bearer ...`, Cloudflare tokens, SSH private keys or passphrases, public IPs / hostnames you do not want published. Never attach `config.json` or live baseline files.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Before you submit / 送出前確認
+      options:
+        - label: I searched existing issues and this is not a duplicate. / 已搜尋既有 issue，非重複回報。
+          required: true
+        - label: I am on the latest `main` (or the latest download). / 已更新至最新的 `main`（或最新下載版）。
+          required: true
+        - label: I removed tokens, keys and other secrets from everything below. / 已移除下方內容中的 Token、金鑰等機敏資訊。
+          required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened? / 發生了什麼事？
+      description: Include the exact error text or a screenshot. / 請附上完整錯誤訊息或截圖。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 重現步驟
+      placeholder: |
+        1. Run start-nas-sentinel.bat
+        2. Open http://127.0.0.1:8088
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour / 預期結果
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: NAS Sentinel version / 版本
+      description: Output of `git rev-parse --short HEAD`, or the date you downloaded the ZIP. / `git rev-parse --short HEAD` 的結果，或下載 ZIP 的日期。
+    validations:
+      required: true
+  - type: dropdown
+    id: launch-method
+    attributes:
+      label: How do you run it? / 執行方式
+      options:
+        - Windows - start-nas-sentinel.bat
+        - Windows - auto-start (install-autostart-service.bat)
+        - Windows - portable Python (runtime\python)
+        - Linux - start-nas-sentinel.sh
+        - macOS - start-nas-sentinel.sh
+        - Docker / Docker Compose
+        - Other / 其他 (describe below)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Monitoring PC OS / 監控端作業系統
+      placeholder: Windows 11 23H2, macOS 15.2, Ubuntu 24.04 ...
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version on the monitoring PC / 監控端 Python 版本
+      description: "`python --version` (or `py -V` on Windows). Write N/A for Docker."
+  - type: input
+    id: nas
+    attributes:
+      label: Synology model and DSM version / Synology 型號與 DSM 版本
+      description: Write "not connected" if the problem happens before a NAS is configured. / 若尚未連線 NAS 請填「未連線」。
+      placeholder: DS920+, DSM 7.2.2-72806 Update 3
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / 問題範圍
+      multiple: true
+      options:
+        - Install / launcher / auto-start
+        - Setup wizard / SSH connection
+        - Dashboard UI / translations
+        - FIM / inotify real-time events
+        - Rootkit / process / port detection
+        - Cloudflare integration
+        - Docker
+        - Documentation
+        - Other
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / 日誌
+      description: |
+        Windows launcher: `nas-sentinel/data/launcher.log`. Server console / stderr (for example `[http-guard]` lines). Docker: `docker compose logs`. Dashboard problems: browser developer console.
+        Windows 啟動器：`nas-sentinel/data/launcher.log`；伺服器主控台／stderr；Docker：`docker compose logs`；儀表板問題：瀏覽器開發者工具 Console。
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else? / 其他補充
