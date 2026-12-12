@@ -24,6 +24,10 @@ and this project follows semantic versioning once tagged releases begin.
 
 ### Security
 
+- **DNS rebinding / cross-origin guard:** the loopback check on `GET /api/auth/local-token` trusted the TCP peer only, so a malicious web page that rebinds its own hostname to `127.0.0.1` could read the API token from the user's browser and then call every `/api/*` route. New `nas-sentinel/http_guard.py` runs before routing on every `GET` / `HEAD` / `POST`: the `Host` header must be an IP literal, `localhost`, or a name listed in `MONITOR_ALLOWED_HOSTS` (or `allowed_hosts` in `config.json`); a present `Origin` must match `Host` exactly (`null` refused); and on `/api/*`, browser `Sec-Fetch-Site` values other than `same-origin` / `none` are refused. Top-level navigation to the dashboard from other sites still works. Refusals return `400`/`403` JSON with an `error_code` and are logged to stderr as `[http-guard]`.
+- **Security response headers** on every response (static, JSON, errors): `Content-Security-Policy` (`connect-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`; `'unsafe-inline'` remains for scripts until inline `onclick` handlers are refactored), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Permissions-Policy`.
+- Added the first automated tests (`tests/`, stdlib `unittest`): unit tests for the guard plus end-to-end tests against the real request handler on an isolated temp copy of the app. Run: `python3 -m unittest discover -s tests -t .`
+
 Security hardening from the internal code review, shipped across [#1](https://github.com/9-Security/NAS-Sentinel/pull/1) and [#2](https://github.com/9-Security/NAS-Sentinel/pull/2).
 
 #### [#1](https://github.com/9-Security/NAS-Sentinel/pull/1) — API auth, Docker defaults, secrets & trust pinning

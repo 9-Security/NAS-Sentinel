@@ -16,6 +16,7 @@ services:
     environment:
       - MONITOR_HOST=127.0.0.1
       - MONITOR_PORT=8088
+      - MONITOR_ALLOWED_HOSTS=${MONITOR_ALLOWED_HOSTS:-}
       # Required for Docker: set a high-entropy token in .env (see .env.example)
       - API_TOKEN=${API_TOKEN:?Set API_TOKEN in .env — see .env.example}
       # - SSH_KEY_PATH=/root/.ssh/nas_sentinel_ed25519

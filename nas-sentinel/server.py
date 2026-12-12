@@ -23,6 +23,7 @@ import time
 import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import cloudflare_intel
+import http_guard
 
 # Under pythonw there is no console, so every console child (ssh.exe, ssh-keygen.exe)
 # would get a fresh visible window. Suppress it on Windows.
@@ -1473,13 +1474,44 @@ class MonitorHTTPHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
+    def end_headers(self):
+        # Security headers on every response: static files, JSON and error pages.
+        for name, value in http_guard.SECURITY_HEADERS:
+            self.send_header(name, value)
+        super().end_headers()
+
+    def _allowed_hosts(self) -> frozenset:
+        """Extra hostnames permitted in Host/Origin (IP literals and localhost always are)."""
+        return (
+            http_guard.parse_allowed_hosts(STATE.config.get("allowed_hosts"))
+            | http_guard.parse_allowed_hosts(os.environ.get("MONITOR_ALLOWED_HOSTS"))
+        )
+
+    def _enforce_request_guard(self, parsed_path: str) -> bool:
+        """Reject DNS-rebinding / cross-origin requests before any routing. True = continue."""
+        result = http_guard.check_request(parsed_path, self.headers, self._allowed_hosts())
+        if result.ok:
+            return True
+        try:
+            print(
+                f"[http-guard] refused {self.command} {parsed_path[:200]!r} "
+                f"peer={self._client_peer_host()} code={result.code} "
+                f"host={str(self.headers.get('Host'))[:200]!r} "
+                f"origin={str(self.headers.get('Origin'))[:200]!r}",
+                file=sys.stderr,
+            )
+        except Exception:
+            pass
+        self.close_connection = True
+        self._send_json({"ok": False, "error": result.reason, "error_code": result.code}, status=result.status)
+        return False
+
     def _send_json(self, data, status=200):
         raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(raw)
 
@@ -1524,8 +1556,19 @@ class MonitorHTTPHandler(SimpleHTTPRequestHandler):
             return True
         return self._require_api_auth()
 
+    def do_HEAD(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if not self._enforce_request_guard(parsed.path):
+            return
+        if parsed.path.startswith("/api/"):
+            self.send_error(405, "Method Not Allowed")
+            return
+        super().do_HEAD()
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        if not self._enforce_request_guard(parsed.path):
+            return
 
         if parsed.path == "/api/auth/status":
             loopback = self._is_loopback_peer()
@@ -1676,6 +1719,8 @@ class MonitorHTTPHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
+        if not self._enforce_request_guard(parsed.path):
+            return
         if parsed.path.startswith("/api/") and not self._guard_api(parsed.path):
             return
 
@@ -2001,6 +2046,12 @@ def main():
         print(f"             Network exposure without TLS + firewall is unsupported.")
         print(f"             Prefer MONITOR_HOST=127.0.0.1 (Docker Compose default).")
         print(f"             /api/auth/local-token still refuses non-loopback TCP peers.")
+    extra_hosts = sorted(
+        http_guard.parse_allowed_hosts(cfg.get("allowed_hosts"))
+        | http_guard.parse_allowed_hosts(os.environ.get("MONITOR_ALLOWED_HOSTS"))
+    )
+    print(f"  Hosts    : IP literals + localhost" + (f" + {', '.join(extra_hosts)}" if extra_hosts else "")
+          + " (DNS-rebinding guard; extend via MONITOR_ALLOWED_HOSTS)")
     print(f"============================================================")
     inotify_thread = threading.Thread(target=inotify_listener_loop, daemon=True)
     inotify_thread.start()

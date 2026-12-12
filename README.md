@@ -79,6 +79,7 @@ Your browser will open `http://127.0.0.1:8088`.
 1. **Localhost unlock (preferred):** visiting from this machine auto-loads the API token into the browser (loopback TCP only — `127.0.0.1` / `::1`). You should **not** need to dig `api_token.txt` on the happy path.
 2. **Backup:** the server still prints the token and writes `nas-sentinel/data/api_token.txt` (or set `API_TOKEN` in `.env`) if you must paste manually.
 3. **APIs stay Bearer-protected:** every other `/api/*` call still sends `Authorization: Bearer <token>` from localStorage (CSRF-resistant). Remote / non-loopback clients never receive the bootstrap token.
+   Requests whose `Host` / `Origin` is not an IP literal or `localhost` are refused (DNS-rebinding guard). If you intentionally reach the UI by hostname, add it to `MONITOR_ALLOWED_HOSTS`.
 4. The **Setup Wizard** walks you through DSM steps (enable SSH → admin group → authorize key with copy-to-clipboard), then asks for:
    - **NAS LAN IP**: e.g., `192.168.1.100` (never `127.0.0.1` — that is this PC’s UI).
    - **NAS admin username** (must be in `administrators`).
@@ -200,7 +201,7 @@ NAS-Sentinel/
 
 NAS Sentinel is built with strict privacy-preserving principles:
 - **Localhost-first**: Default bind is `127.0.0.1`. Docker Compose publishes `127.0.0.1:8088` only. **Network exposure without authentication is unsupported.**
-- **API authentication**: Every `/api/*` route requires `Authorization: Bearer <API_TOKEN>` (header-based, CSRF-resistant), except `/api/auth/status` and loopback-only `/api/auth/local-token` (TCP peer `127.0.0.1` / `::1` only; never trusts proxy headers). Cloudflare tokens are never returned in API responses (masked/presence only).
+- **API authentication**: Every `/api/*` route requires `Authorization: Bearer <API_TOKEN>` (header-based, CSRF-resistant), except `/api/auth/status` and loopback-only `/api/auth/local-token` (TCP peer `127.0.0.1` / `::1` only; never trusts proxy headers). Every request also passes a DNS-rebinding / cross-origin guard (`Host` allowlist, same-origin `Origin`, `Sec-Fetch-Site`), and all responses carry CSP, `X-Frame-Options: DENY` and related security headers. Cloudflare tokens are never returned in API responses (masked/presence only).
 - **SSH hardening**: Key paths must stay under `~/.ssh`; auto-generated keys require a passphrase; host-key fingerprints are pinned after first successful setup.
 - **Zero Cloud Telemetry**: None of your telemetry or scan results leave your local machine.
 - **Git-Safe Credentials**: Live configs, API token file, known_hosts, and machine baselines are gitignored; only `*.example.json` templates are tracked.
