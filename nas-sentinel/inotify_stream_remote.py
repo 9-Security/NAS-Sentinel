@@ -5,8 +5,10 @@ Uses ctypes + libc.so.6 inotify_init / inotify_add_watch to monitor web server
 and security directories with millisecond latency.
 
 Outputs newline-delimited JSON (NDJSON) to stdout.
-When the SSH connection closes, the kernel automatically closes the inotify fd
-and releases all watches cleanly.
+The event loop also polls stdout for hang-up (POLLERR on a pipe, POLLHUP on a
+socket), so when the SSH channel closes the script closes the inotify fd and
+exits at once instead of waiting for the next heartbeat write to fail (#17).
+A failed write (BrokenPipeError) ends the script quietly as well.
 """
 import ctypes
 import grp
@@ -111,9 +113,21 @@ WEBSHELL_PATTERNS = re.compile(
 )
 
 
+HEARTBEAT_INTERVAL = 20.0
+POLL_TIMEOUT_MS = 10000
+HANGUP_MASK = select.POLLERR | select.POLLHUP | select.POLLNVAL
+
+
+class PeerGone(Exception):
+    """The reader of stdout (the SSH channel) has gone away."""
+
+
 def emit(obj):
-    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
-    sys.stdout.flush()
+    try:
+        sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+        sys.stdout.flush()
+    except BrokenPipeError:
+        raise PeerGone() from None
 
 
 def get_owner_name(uid, gid):
@@ -275,21 +289,32 @@ def main():
         if os.path.isdir(parent_dir):
             add_watch_path(parent_dir.rstrip("/"), cat, tid, only_names=allowed_set, depth=1, max_depth=1)
 
-    emit({
-        "type": "ready",
-        "timestamp": time.time(),
-        "watches_count": len(wd_to_info),
-    })
+    out_fd = sys.stdout.fileno()
+    poller = select.poll()
+    poller.register(fd, select.POLLIN)
+    # Zero requested events: POLLERR / POLLHUP / POLLNVAL are always reported,
+    # which is how a closed SSH channel shows up on our stdout.
+    poller.register(out_fd, 0)
 
     last_heartbeat = time.time()
     recent_modify_ts = {}
 
     try:
+        emit({
+            "type": "ready",
+            "timestamp": time.time(),
+            "watches_count": len(wd_to_info),
+        })
         while True:
-            rlist, _, _ = select.select([fd], [], [], 10.0)
+            inotify_ready = False
+            for ready_fd, revents in poller.poll(POLL_TIMEOUT_MS):
+                if ready_fd == out_fd and revents & HANGUP_MASK:
+                    raise PeerGone()
+                if ready_fd == fd and revents & select.POLLIN:
+                    inotify_ready = True
             now = time.time()
-            if not rlist:
-                if now - last_heartbeat >= 20.0:
+            if not inotify_ready:
+                if now - last_heartbeat >= HEARTBEAT_INTERVAL:
                     emit({"type": "heartbeat", "timestamp": now, "watches_count": len(wd_to_info)})
                     last_heartbeat = now
                 continue
@@ -390,6 +415,8 @@ def main():
                     "flags": decode_mask(mask),
                     "file": file_entry,
                 })
+    except PeerGone:
+        pass
     finally:
         try:
             os.close(fd)
@@ -399,3 +426,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # stdout's reader may be gone; skip the interpreter's final flush of it.
+    try:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    except OSError:
+        pass
