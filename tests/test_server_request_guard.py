@@ -140,6 +140,12 @@ class ServerRequestGuardTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(self.as_json(raw).get("ok"))
 
+    def test_status_reports_release_version(self):
+        status, _, raw = self.request("GET", "/api/status",
+                                      headers={"Authorization": f"Bearer {TEST_TOKEN}"})
+        self.assertEqual(status, 200)
+        self.assertEqual(self.as_json(raw).get("version"), self.server_mod.__version__)
+
     def test_post_cross_origin_refused_before_handler(self):
         status, _, raw = self.request(
             "POST", "/api/setup/skip-offline",

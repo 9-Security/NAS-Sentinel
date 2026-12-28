@@ -16,15 +16,18 @@ appreciate coordinated disclosure.
 
 ## Supported versions
 
-NAS Sentinel has not published a tagged release yet. Until it does, only the
-latest commit on the `main` branch receives security fixes.
+Security fixes land on `main` first and ship in the next release. While the
+project is in `0.x`, only the latest release receives fixes; there are no
+backports to older `0.x` releases.
 
 | Version | Supported |
 | --- | --- |
+| Latest `0.1.x` release | ✅ |
 | `main` (latest commit) | ✅ |
-| Older commits / forks | ❌ — please update to the latest `main` first |
+| Older releases, commits and forks | ❌ — please update to the latest release or `main` first |
 
-This table will list supported release lines once versioned releases begin.
+Your version is shown next to the logo in the dashboard, in the server's
+startup banner, and as `version` in `GET /api/status`.
 
 ---
 

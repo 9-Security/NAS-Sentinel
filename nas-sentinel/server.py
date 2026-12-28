@@ -4,6 +4,12 @@ NAS Sentinel - Local Monitoring & File Integrity Server for Synology NAS
 Runs locally (server.py) and serves a real-time Web UI on http://127.0.0.1:8088
 Includes both periodic SSH telemetry + real-time Linux kernel inotify millisecond event streaming.
 """
+
+# Single source of truth for the release version (Semantic Versioning).
+# Bump it together with a new "## [x.y.z] - YYYY-MM-DD" section in CHANGELOG.md;
+# tests/test_version.py fails CI if the two drift apart.
+__version__ = "0.1.0"
+
 import copy
 import datetime
 import hashlib
@@ -1626,6 +1632,7 @@ class MonitorHTTPHandler(SimpleHTTPRequestHandler):
                 with STATE.lock:
                     self._send_json({
                         "ok": True,
+                        "version": __version__,
                         "is_configured": False,
                         "offline_mode": bool(STATE.config.get("offline_mode")),
                         "scan_in_progress": False,
@@ -1639,6 +1646,7 @@ class MonitorHTTPHandler(SimpleHTTPRequestHandler):
                 with STATE.lock:
                     self._send_json({
                         "ok": True,
+                        "version": __version__,
                         "is_configured": True,
                         "offline_mode": True,
                         "scan_in_progress": False,
@@ -1654,6 +1662,7 @@ class MonitorHTTPHandler(SimpleHTTPRequestHandler):
             with STATE.lock:
                 self._send_json({
                     "ok": STATE.latest_snapshot is not None,
+                    "version": __version__,
                     "is_configured": True,
                     "offline_mode": False,
                     "scan_in_progress": STATE.scan_in_progress,
@@ -2043,7 +2052,7 @@ def main():
     listen_host = cfg.get("web_host", "127.0.0.1")
     listen_port = int(cfg.get("web_port", 8088))
     print("============================================================")
-    print("  NAS Sentinel - Synology NAS 即時安全與網頁檔案監控系統")
+    print(f"  NAS Sentinel v{__version__} - Synology NAS 即時安全與網頁檔案監控系統")
     print(f"  目標主機 : {host_display}")
     print(f"  本機介面 : http://{listen_host}:{listen_port}")
     print(f"  API 權杖 : {api_token}")

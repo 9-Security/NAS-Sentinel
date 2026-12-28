@@ -2054,6 +2054,15 @@ function toggleAutoPoll() {
   }
 }
 
+function renderAppVersion(version) {
+  const el = document.getElementById("appVersion");
+  if (!el || typeof version !== "string" || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)) return;
+  const label = "v" + version;
+  if (el.textContent !== label) el.textContent = label;
+  el.title = "NAS Sentinel " + label;
+  el.hidden = false;
+}
+
 async function fetchStatus() {
   if (isOperationBusy) return; // Prevent concurrent polling collisions
   try {
@@ -2061,6 +2070,7 @@ async function fetchStatus() {
     const res = await apiFetch("/api/status");
     if (res.status === 401) return;
     const json = await res.json();
+    renderAppVersion(json.version);
     if (json.is_configured === false) {
       const badge = document.getElementById("threatBadge");
       if (badge) {
