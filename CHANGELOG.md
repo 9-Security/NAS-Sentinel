@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Remote inotify stream lingered on the NAS after the SSH session ended ([#17](https://github.com/9-Security/NAS-Sentinel/issues/17)):** `inotify_stream_remote.py` waited only on the inotify fd, so it noticed a closed SSH channel only when its next heartbeat (every 20 s, checked every 10 s) failed to write; a restarted server could briefly overlap with the old stream. The event loop now uses `select.poll()` and also watches stdout for hang-up (`POLLERR` on a pipe, `POLLHUP` on a socket), closing the inotify fd and exiting 0 right away; a `BrokenPipeError` on write also exits quietly. The 20 s heartbeat stays as a fallback. A network drop with no TCP FIN/RST is still detected only once sshd itself times out the session.
+
 ## [0.1.0] - 2026-12-12
 
 First tagged release. Everything below landed on `main` before versioning began.
